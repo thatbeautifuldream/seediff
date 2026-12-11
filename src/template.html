@@ -65,13 +65,24 @@
           class="flex w-72 shrink-0 flex-col border-r border-rule bg-background not-data-open:max-lg:hidden max-lg:absolute max-lg:inset-0 max-lg:z-10 max-lg:w-auto max-lg:border-r-0 xl:w-80"
         >
           <ul id="tree" role="list" class="min-h-0 flex-1 overflow-auto p-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"></ul>
-          <p class="shrink-0 border-t border-rule px-4 py-2.5 text-faint pointer-coarse:hidden">
-            <kbd class="font-mono">j</kbd> <kbd class="font-mono">k</kbd> files · <kbd class="font-mono">v</kbd> viewed · <kbd class="font-mono">s</kbd> split · <kbd class="font-mono">⌘D</kbd> theme
-          </p>
+          <button type="button" id="shortcuts-toggle" aria-haspopup="dialog" class="press flex shrink-0 items-center justify-between gap-2 border-t border-rule px-4 py-2.5 text-left text-faint hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:hidden">
+            Keyboard shortcuts <kbd class="kbd">?</kbd>
+          </button>
         </nav>
         <main id="diffs" aria-label="Diff" class="diff-view min-w-0 flex-1 overflow-auto px-3 outline-none [scrollbar-gutter:stable] [scrollbar-width:thin] sm:px-4"></main>
       </div>
     </div>
+    <dialog id="shortcuts" closedby="any" aria-labelledby="shortcuts-title" class="m-auto w-[min(100%-2rem,22rem)] rounded-xl bg-background p-0 text-foreground ring-1 ring-black/10 shadow-xl backdrop:bg-black/30 dark:bg-(--header-bg) dark:shadow-none dark:ring-white/10 dark:backdrop:bg-black/60">
+      <h2 id="shortcuts-title" class="border-b border-rule px-4 py-3 font-medium">Keyboard shortcuts</h2>
+      <ul role="list" class="p-2">
+        <li class="flex items-center justify-between gap-4 px-2 py-1.5 text-muted-foreground">Next file <kbd class="kbd">j</kbd></li>
+        <li class="flex items-center justify-between gap-4 px-2 py-1.5 text-muted-foreground">Previous file <kbd class="kbd">k</kbd></li>
+        <li class="flex items-center justify-between gap-4 px-2 py-1.5 text-muted-foreground">Mark file as viewed <kbd class="kbd">v</kbd></li>
+        <li class="flex items-center justify-between gap-4 px-2 py-1.5 text-muted-foreground">Switch split and unified <kbd class="kbd">s</kbd></li>
+        <li class="flex items-center justify-between gap-4 px-2 py-1.5 text-muted-foreground">Switch theme <span class="flex gap-1"><kbd class="kbd" data-mod>⌘</kbd><kbd class="kbd">D</kbd></span></li>
+        <li class="flex items-center justify-between gap-4 px-2 py-1.5 text-muted-foreground">Show shortcuts <kbd class="kbd">?</kbd></li>
+      </ul>
+    </dialog>
     <script>window.__DIFF__ = "__DATA__";</script>
     <script>/*__VIEWER__*/</script>
   </body>

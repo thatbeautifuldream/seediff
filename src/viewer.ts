@@ -313,6 +313,10 @@ view.subscribeToScroll((scrollTop) => {
   });
 });
 
+const shortcuts = $('shortcuts') as HTMLDialogElement;
+$('shortcuts-toggle').addEventListener('click', () => shortcuts.showModal());
+if (!/Mac|iPhone|iPad/.test(navigator.platform)) shortcuts.querySelector('[data-mod]')!.textContent = 'Ctrl';
+
 addEventListener('keydown', (ev) => {
   if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'd') {
     ev.preventDefault();
@@ -322,6 +326,12 @@ addEventListener('keydown', (ev) => {
   }
   if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat && ev.key === 'v') return;
   if ((ev.target as HTMLElement).closest?.('input:not([type=checkbox]), textarea, select, [contenteditable]')) return;
+  if (ev.key === '?') {
+    if (shortcuts.open) shortcuts.close();
+    else shortcuts.showModal();
+    return;
+  }
+  if (shortcuts.open) return;
   const index = entries.findIndex((e) => e.id === current);
   if (ev.key === 'j' || ev.key === 'k') {
     const top = current === undefined ? undefined : view.getTopForItem(current);

@@ -11,7 +11,7 @@ All notable changes to seediff. Run the latest with `npx seediff@latest`.
 - File tree, per-file +/− stats, sticky headers, collapse, split or unified layout, and wrapping.
 - Viewed checkboxes that persist until a file's changes do.
 - Lockfiles, generated files, and large diffs start collapsed. Binary, empty, and renamed files are labeled.
-- Keyboard shortcuts: `j`/`k` for files, `v` for viewed, `s` for split, `⌘D` or `Ctrl+D` for the theme.
+- Keyboard shortcuts: `j`/`k` for files, `v` for viewed, `s` for split, `⌘D` or `Ctrl+D` for the theme, `?` for a list of shortcuts.
 - Light and dark themes that follow the system. `⌘D` or `Ctrl+D` switches the theme and remembers it.
 
 ### Performance

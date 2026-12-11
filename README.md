@@ -35,6 +35,7 @@ With no base, seediff compares against the merge base with `origin/HEAD`, `origi
 | `v` | Mark the current file as viewed |
 | `s` | Switch between split and unified |
 | `⌘D` / `Ctrl+D` | Switch between light and dark |
+| `?` | Show all shortcuts |
 
 Needs Node.js 18.17 or later.
 
