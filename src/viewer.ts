@@ -135,12 +135,13 @@ function syncHeader(e: Entry) {
   return el;
 }
 
+const isDark = () => document.documentElement.classList.contains('dark');
 const view = new CodeView<undefined, undefined>(options());
 function options() {
   return {
     diffStyle: phone.matches ? 'unified' : style,
     overflow: wrap || narrow.matches ? 'wrap' : 'scroll',
-    themeType: 'system',
+    themeType: isDark() ? 'dark' : 'light',
     preferredHighlighter: 'highlights',
     stickyHeaders: true,
     itemMetrics: { diffHeaderHeight: 45 },
@@ -283,6 +284,15 @@ $('wrap').addEventListener('click', () => {
   syncLayout();
 });
 phone.addEventListener('change', syncLayout);
+const system = matchMedia('(prefers-color-scheme: dark)');
+system.addEventListener('change', () => {
+  if (!storage.get('seediff:theme')) setTheme(system.matches);
+});
+function setTheme(dark: boolean) {
+  document.documentElement.classList.toggle('dark', dark);
+  view.setOptions(options());
+  view.render(true);
+}
 narrow.addEventListener('change', syncLayout);
 
 let frame = 0;
@@ -302,6 +312,12 @@ view.subscribeToScroll((scrollTop) => {
 });
 
 addEventListener('keydown', (ev) => {
+  if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'd') {
+    ev.preventDefault();
+    storage.set('seediff:theme', isDark() ? 'light' : 'dark');
+    setTheme(!isDark());
+    return;
+  }
   if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat && ev.key === 'v') return;
   if ((ev.target as HTMLElement).closest?.('input:not([type=checkbox]), textarea, select, [contenteditable]')) return;
   const index = entries.findIndex((e) => e.id === current);

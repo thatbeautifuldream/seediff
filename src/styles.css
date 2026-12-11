@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @source "./template.html";
 @source "./viewer.ts";
 
@@ -53,23 +54,21 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: var(--palette-near-black);
-    --foreground: var(--palette-warm-white);
-    --muted-foreground: color-mix(in srgb, rgb(var(--palette-white-rgb)) 65%, var(--background));
-    --faint: color-mix(in srgb, rgb(var(--palette-white-rgb)) 53%, var(--background));
-    --added: #3fb950;
-    --removed: #f85149;
-    --renamed: #d29922;
-    --muted: rgb(var(--palette-white-rgb) / 6%);
-    --interactive-hover: rgb(var(--palette-white-rgb) / 8%);
-    --interactive-pressed: rgb(var(--palette-white-rgb) / 12%);
-    --border: rgb(var(--palette-white-rgb) / 10%);
-    --input: rgb(var(--palette-white-rgb) / 18%);
-    --scrollbar: rgb(var(--palette-white-rgb) / 20%);
-    color-scheme: dark;
-  }
+:root.dark {
+  --background: var(--palette-near-black);
+  --foreground: var(--palette-warm-white);
+  --muted-foreground: color-mix(in srgb, rgb(var(--palette-white-rgb)) 65%, var(--background));
+  --faint: color-mix(in srgb, rgb(var(--palette-white-rgb)) 53%, var(--background));
+  --added: #3fb950;
+  --removed: #f85149;
+  --renamed: #d29922;
+  --muted: rgb(var(--palette-white-rgb) / 6%);
+  --interactive-hover: rgb(var(--palette-white-rgb) / 8%);
+  --interactive-pressed: rgb(var(--palette-white-rgb) / 12%);
+  --border: rgb(var(--palette-white-rgb) / 10%);
+  --input: rgb(var(--palette-white-rgb) / 18%);
+  --scrollbar: rgb(var(--palette-white-rgb) / 20%);
+  color-scheme: dark;
 }
 
 @theme inline {

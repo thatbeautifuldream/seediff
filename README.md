@@ -12,7 +12,7 @@ seediff writes one self-contained HTML page to your temp folder and opens it. Th
 - Split or unified layout, and line wrapping
 - A Viewed checkbox for each file. Viewed files collapse and stay viewed until their changes do
 - Lockfiles, generated files, and very large diffs start collapsed
-- Syntax highlighting for 190 languages, in light and dark to match your system
+- Syntax highlighting for 190 languages, in light and dark, following your system until you switch it
 - Smooth with hundreds of files, because only the visible lines are rendered
 
 ## Usage
@@ -34,6 +34,7 @@ With no base, seediff compares against the merge base with `origin/HEAD`, `origi
 | `j` / `k` | Next / previous file |
 | `v` | Mark the current file as viewed |
 | `s` | Switch between split and unified |
+| `⌘D` / `Ctrl+D` | Switch between light and dark |
 
 Needs Node.js 18.17 or later.
 

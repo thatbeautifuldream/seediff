@@ -4,6 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>seediff</title>
+    <script>
+      const dark = matchMedia('(prefers-color-scheme: dark)');
+      const savedTheme = () => {
+        try {
+          return localStorage.getItem('seediff:theme');
+        } catch {}
+      };
+      const applyTheme = () => document.documentElement.classList.toggle('dark', (savedTheme() ?? (dark.matches ? 'dark' : 'light')) === 'dark');
+      applyTheme();
+    </script>
     <style>/*__CSS__*/</style>
   </head>
   <body class="overflow-hidden bg-background font-sans text-base/6 font-[460] tracking-[-0.09px] text-foreground antialiased sm:text-sm/5">
@@ -53,7 +63,7 @@
         >
           <ul id="tree" role="list" class="min-h-0 flex-1 overflow-auto p-2"></ul>
           <p class="shrink-0 border-t border-rule px-4 py-2.5 text-faint pointer-coarse:hidden">
-            <kbd class="font-mono">j</kbd> <kbd class="font-mono">k</kbd> files · <kbd class="font-mono">v</kbd> viewed · <kbd class="font-mono">s</kbd> split
+            <kbd class="font-mono">j</kbd> <kbd class="font-mono">k</kbd> files · <kbd class="font-mono">v</kbd> viewed · <kbd class="font-mono">s</kbd> split · <kbd class="font-mono">⌘D</kbd> theme
           </p>
         </nav>
         <main id="diffs" aria-label="Diff" class="diff-view min-w-0 flex-1 overflow-auto px-3 outline-none sm:px-4"></main>
