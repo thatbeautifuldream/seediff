@@ -1,29 +1,43 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFile, execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const usage = `Usage: seediff [options]
+const usage = `Usage: seediff [base] [options]
 
-See your branch as a GitHub-style diff before you push. Coming soon.
+See your changes as a GitHub-style diff page before you push.
+
+With no base, compares the working tree (untracked files included) to where
+the branch was cut from origin/HEAD, origin/main, origin/master, main or master.
 
 Options:
+  --local        Only uncommitted changes (working tree vs HEAD)
+  --staged       Only staged changes
+  --no-open      Write the page but don't open it
   -v, --version  Print the version
   -h, --help     Print this help`;
-let args;
+
+let parsed;
 try {
-  args = parseArgs({
+  parsed = parseArgs({
+    allowPositionals: true,
     options: {
+      local: { type: 'boolean' },
+      staged: { type: 'boolean' },
+      'no-open': { type: 'boolean' },
       version: { type: 'boolean', short: 'v' },
       help: { type: 'boolean', short: 'h' },
     },
-  }).values;
+  });
 } catch (e) {
   console.error(`seediff: ${(e as Error).message}\n\n${usage}`);
   process.exit(1);
 }
+const { values: args, positionals } = parsed;
 if (args.help) {
   console.log(usage);
   process.exit(0);
@@ -32,4 +46,87 @@ if (args.version) {
   console.log(JSON.parse(fs.readFileSync(path.join(here, '../package.json'), 'utf8')).version);
   process.exit(0);
 }
-console.log('seediff is coming soon: a GitHub-style diff of your branch, before you push.');
+
+const git = (...a: string[]) =>
+  execFileSync('git', ['-c', 'core.quotePath=off', ...a], { encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] });
+const tryGit = (...a: string[]) => {
+  try {
+    return git(...a).trim();
+  } catch {
+    return '';
+  }
+};
+const diff = (...a: string[]) => git('diff', '--no-color', '--no-ext-diff', '-M', '--src-prefix=a/', '--dst-prefix=b/', ...a);
+
+if (tryGit('rev-parse', '--is-inside-work-tree') !== 'true') {
+  console.error('seediff: not inside a git repository');
+  process.exit(1);
+}
+const root = git('rev-parse', '--show-toplevel').trim();
+process.chdir(root);
+
+// ponytail: untracked files over 1 MB show as binary; raise the cap if people diff large text files.
+function untracked() {
+  return tryGit('ls-files', '--others', '--exclude-standard', '-z')
+    .split('\0')
+    .filter(Boolean)
+    .map((f) => {
+      const stat = fs.lstatSync(f, { throwIfNoEntry: false });
+      if (!stat || stat.isDirectory()) return '';
+      const link = stat.isSymbolicLink();
+      const head = `diff --git a/${f} b/${f}\nnew file mode ${link ? '120000' : stat.mode & 0o111 ? '100755' : '100644'}\n`;
+      const buf = link ? Buffer.from(fs.readlinkSync(f)) : stat.size > 1 << 20 ? null : fs.readFileSync(f);
+      if (!buf || buf.subarray(0, 8000).includes(0)) return `${head}Binary files /dev/null and b/${f} differ\n`;
+      if (!buf.length) return head;
+      const text = buf.toString('utf8');
+      const lines = text.split('\n');
+      const eol = lines.at(-1) === '';
+      if (eol) lines.pop();
+      return `${head}--- /dev/null\n+++ b/${f}\n@@ -0,0 +1${lines.length === 1 ? '' : `,${lines.length}`} @@\n+${lines.join('\n+')}\n${eol ? '' : '\\ No newline at end of file\n'}`;
+    })
+    .join('');
+}
+
+const branch = tryGit('branch', '--show-current') || tryGit('rev-parse', '--short', 'HEAD');
+let patch: string;
+let title: string;
+let detail: string;
+if (args.staged) {
+  patch = diff('--cached');
+  title = 'Staged changes';
+  detail = `on ${branch}`;
+} else if (args.local) {
+  patch = diff('HEAD') + untracked();
+  title = 'Uncommitted changes';
+  detail = `on ${branch}`;
+} else {
+  const base = positionals[0] ?? ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master'].find((r) => tryGit('rev-parse', '--verify', '--quiet', r));
+  const mergeBase = base && tryGit('merge-base', base, 'HEAD');
+  if (!mergeBase) {
+    console.error(`seediff: couldn't find a base branch${base ? ` for ${base}` : ''}. Pass one, like \`seediff main\`.`);
+    process.exit(1);
+  }
+  patch = diff(mergeBase) + untracked();
+  title = branch;
+  detail = `compared to ${base!.replace(/^origin\/HEAD$/, tryGit('rev-parse', '--abbrev-ref', 'origin/HEAD') || base)} at ${mergeBase.slice(0, 7)}`;
+}
+
+if (!patch.trim()) {
+  console.log('seediff: no changes');
+  process.exit(0);
+}
+
+const html = fs
+  .readFileSync(path.join(here, 'template.html'), 'utf8')
+  .replace('/*__CSS__*/', () =>
+    fs
+      .readFileSync(path.join(here, 'styles.css'), 'utf8')
+      .replace(/url\(["']?fonts\/([^"')]+)["']?\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(here, 'fonts', f)).toString('base64')})`),
+  )
+  .replace('/*__VIEWER__*/', () => fs.readFileSync(path.join(here, 'viewer.js'), 'utf8').replace(/<\/script/gi, '<\\/script'))
+  .replace('"__DATA__"', () => JSON.stringify({ patch, title, detail, repo: root }).replace(/</g, '\\u003c'));
+
+const out = path.join(os.tmpdir(), 'seediff.html');
+fs.writeFileSync(out, html);
+console.log(out);
+if (!args['no-open']) execFile(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [out]);

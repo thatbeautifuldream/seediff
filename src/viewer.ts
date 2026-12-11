@@ -1,0 +1,332 @@
+import { CodeView, parsePatchFiles, type CodeViewDiffItem, type FileDiffMetadata } from '@pierre/diffs';
+
+type Data = { patch: string; title: string; detail: string; repo: string };
+type Entry = { id: string; diff: FileDiffMetadata; adds: number; dels: number; hash: string; note: string; collapsed: boolean; version: number; header?: HTMLElement };
+type TreeNode = { name: string; path: string; dirs: TreeNode[]; files: Entry[] };
+
+const data = (window as unknown as { __DIFF__: Data }).__DIFF__;
+const $ = (id: string) => document.getElementById(id)!;
+const storage = {
+  get: (key: string) => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set: (key: string, value: string) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {}
+  },
+};
+
+const GENERATED =
+  /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|deno\.lock|Cargo\.lock|Gemfile\.lock|poetry\.lock|uv\.lock|composer\.lock|go\.sum|Podfile\.lock|flake\.lock)$|\.min\.(js|css)$|\.map$|\.snap$|(^|\/)(dist|vendor)\//;
+const LARGE = 1500;
+const STATUS: Record<FileDiffMetadata['type'], [string, string, string]> = {
+  new: ['A', 'Added', 'text-added'],
+  deleted: ['D', 'Deleted', 'text-removed'],
+  'rename-pure': ['R', 'Renamed', 'text-renamed'],
+  'rename-changed': ['R', 'Renamed', 'text-renamed'],
+  change: ['M', 'Modified', 'text-faint'],
+};
+
+function fnv(text: string) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
+const viewedKey = `seediff:viewed:${data.repo}`;
+const viewed: Record<string, string> = JSON.parse(storage.get(viewedKey) ?? '{}');
+const isViewed = (e: Entry) => viewed[e.id] === e.hash;
+
+const binary = new Set([...data.patch.matchAll(/^Binary files (?:a\/(.+?)|\/dev\/null) and (?:b\/(.+)|\/dev\/null) differ$/gm)].map((m) => m[2] ?? m[1]));
+const entries: Entry[] = parsePatchFiles(data.patch)
+  .flatMap((p) => p.files)
+  .map((diff) => {
+    const adds = diff.hunks.reduce((n, h) => n + h.additionLines, 0);
+    const dels = diff.hunks.reduce((n, h) => n + h.deletionLines, 0);
+    const note = diff.hunks.length
+      ? GENERATED.test(diff.name)
+        ? 'Generated'
+        : adds + dels > LARGE
+          ? 'Large diff'
+          : ''
+      : binary.has(diff.name)
+        ? 'Binary file not shown'
+        : diff.type === 'rename-pure'
+          ? 'Renamed without changes'
+          : diff.type === 'new' || diff.type === 'deleted'
+            ? 'Empty file'
+            : 'Mode changed';
+    const entry: Entry = { id: diff.name, diff, adds, dels, note, collapsed: false, version: 0, hash: fnv(`${diff.prevName}\0${diff.name}\0${diff.additionLines.join('\n')}\0${diff.deletionLines.join('\n')}`) };
+    entry.collapsed = isViewed(entry) || (!!note && !!diff.hunks.length);
+    return entry;
+  });
+const byId = new Map(entries.map((e) => [e.id, e]));
+
+const phone = matchMedia('(max-width: 47.99rem)');
+const narrow = matchMedia('(max-width: 39.99rem)');
+let style: 'split' | 'unified' = (storage.get('seediff:style') as 'split' | 'unified' | null) ?? (innerWidth >= 1024 ? 'split' : 'unified');
+let wrap = storage.get('seediff:wrap') === 'true';
+let current: string | undefined;
+
+const totalAdds = entries.reduce((n, e) => n + e.adds, 0);
+const totalDels = entries.reduce((n, e) => n + e.dels, 0);
+document.title = `${data.title} · seediff`;
+$('title').textContent = data.title;
+$('detail').textContent = data.detail;
+$('stat').innerHTML = `${entries.length} ${entries.length === 1 ? 'file' : 'files'} <span class="text-added">+${totalAdds.toLocaleString()}</span> <span class="text-removed">−${totalDels.toLocaleString()}</span>`;
+
+const icon = (path: string, cls = 'size-4') => `<svg viewBox="0 0 24 24" aria-hidden="true" class="${cls} shrink-0 fill-current"><path d="${path}"/></svg>`;
+const CHEVRON = 'M12 13.17 16.95 8.22l1.41 1.42L12 16 5.64 9.64l1.41-1.42L12 13.17Z';
+const COPY = 'M7 6V3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3v3c0 .55-.45 1-1 1H4a1 1 0 0 1-1-1l.003-14c0-.552.45-1 1.006-1H7Zm-1.998 2L5 20h10V8H5.002ZM9 6h8v10h2V4H9v2Z';
+const CHECK = 'm10 15.17 9.19-9.19 1.42 1.41L10 18l-6.36-6.36 1.41-1.42L10 15.17Z';
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+function blocks(e: Entry) {
+  const total = e.adds + e.dels;
+  const added = total ? Math.round((e.adds / total) * 5) : 0;
+  const removed = total ? Math.min(5 - added, Math.round((e.dels / total) * 5)) : 0;
+  return Array.from({ length: 5 }, (_, i) => `<span class="size-2 rounded-[2px] ${i < added ? 'bg-added' : i < added + removed ? 'bg-removed' : 'bg-(--interactive-pressed)'}"></span>`).join('');
+}
+
+function header(e: Entry) {
+  if (e.header) return syncHeader(e);
+  const el = document.createElement('div');
+  const renamed = e.diff.prevName && e.diff.prevName !== e.diff.name ? e.diff.prevName : '';
+  el.className = 'file-header flex min-h-11 items-center gap-2 border-b border-rule bg-(--header-bg) py-1 pr-2 pl-1 text-foreground';
+  el.innerHTML = `
+    ${
+      e.diff.hunks.length
+        ? `<button type="button" data-collapse class="press relative grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">${icon(CHEVRON, 'chevron size-4')}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
+    <span class="flex shrink-0 items-center gap-1.5 font-mono text-xs/5 text-muted-foreground tabular-nums max-sm:hidden" title="${e.adds} additions and ${e.dels} deletions"><span class="text-added">+${e.adds}</span><span class="text-removed">−${e.dels}</span><span class="flex gap-px" aria-hidden="true">${blocks(e)}</span></span>`
+        : '<span class="size-8 shrink-0"></span>'
+    }
+    <span class="path min-w-0 flex-1 truncate font-mono text-[0.8125rem]/5" title="${esc(renamed ? `${renamed} → ${e.id}` : e.id)}">&lrm;${renamed ? `<span class="text-muted-foreground">${esc(renamed)} → </span>` : ''}${esc(e.id)}&lrm;</span>
+    ${e.note ? `<span class="shrink-0 text-faint max-sm:hidden">${e.note}</span>` : ''}
+    <button type="button" data-copy aria-label="Copy file path" title="Copy file path" class="press grid size-8 shrink-0 place-items-center rounded-md text-faint hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:hidden">${icon(COPY)}</button>
+    <label class="press flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted-foreground inset-ring inset-ring-border has-checked:bg-(--interactive-pressed) has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring hover:text-foreground">
+      <input type="checkbox" name="viewed" class="size-4 accent-(--added) outline-none" />Viewed
+    </label>`;
+  el.querySelector('[data-collapse]')?.addEventListener('click', () => setCollapsed(e, !e.collapsed));
+  el.querySelector('input')!.addEventListener('change', () => toggleViewed(e));
+  el.querySelector('[data-copy]')?.addEventListener('click', (ev) => {
+    const button = ev.currentTarget as HTMLElement;
+    void navigator.clipboard.writeText(e.id).then(() => {
+      button.innerHTML = icon(CHECK);
+      setTimeout(() => (button.innerHTML = icon(COPY)), 1500);
+    });
+  });
+  e.header = el;
+  return syncHeader(e);
+}
+
+function syncHeader(e: Entry) {
+  const el = e.header!;
+  el.toggleAttribute('data-collapsed', e.collapsed);
+  const button = el.querySelector('[data-collapse]');
+  button?.setAttribute('aria-expanded', String(!e.collapsed));
+  button?.setAttribute('aria-label', `${e.collapsed ? 'Expand' : 'Collapse'} ${e.id}`);
+  el.querySelector('input')!.checked = isViewed(e);
+  return el;
+}
+
+const view = new CodeView<undefined, undefined>(options());
+function options() {
+  return {
+    diffStyle: phone.matches ? 'unified' : style,
+    overflow: wrap || narrow.matches ? 'wrap' : 'scroll',
+    themeType: 'system',
+    preferredHighlighter: 'highlights',
+    stickyHeaders: true,
+    itemMetrics: { diffHeaderHeight: 45 },
+    layout: { paddingTop: 12, paddingBottom: 48, gap: 12 },
+    renderCustomHeader: (file: { name: string }) => header(byId.get(file.name)!),
+  } as const;
+}
+const item = (e: Entry): CodeViewDiffItem => ({ type: 'diff', id: e.id, fileDiff: e.diff, collapsed: e.collapsed, version: e.version });
+
+function setCollapsed(e: Entry, collapsed: boolean) {
+  if (e.collapsed === collapsed) return;
+  e.collapsed = collapsed;
+  e.version++;
+  if (e.header) syncHeader(e);
+  view.updateItem(item(e));
+}
+
+function toggleViewed(e: Entry) {
+  if (isViewed(e)) delete viewed[e.id];
+  else viewed[e.id] = e.hash;
+  storage.set(viewedKey, JSON.stringify(viewed));
+  const now = isViewed(e);
+  if (now && current === e.id) {
+    const top = view.getTopForItem(e.id);
+    if (top !== undefined && top < $('diffs').scrollTop) view.scrollTo({ type: 'item', id: e.id, align: 'start', behavior: 'instant' });
+  }
+  setCollapsed(e, now);
+  if (e.header) syncHeader(e);
+  syncProgress();
+  treeRows.get(e.id)?.toggleAttribute('data-viewed', now);
+}
+
+function syncProgress() {
+  const done = entries.filter(isViewed).length;
+  $('viewed-count').textContent = `${done} / ${entries.length} viewed`;
+  const bar = $('viewed-bar') as HTMLProgressElement;
+  bar.max = entries.length;
+  bar.value = done;
+}
+
+function syncLayout() {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-style]')) button.setAttribute('aria-pressed', String(button.dataset.style === style));
+  $('wrap').setAttribute('aria-pressed', String(wrap));
+  view.setOptions(options());
+  view.render(true);
+}
+
+// File tree
+
+function buildTree() {
+  const root: TreeNode = { name: '', path: '', dirs: [], files: [] };
+  for (const e of entries) {
+    let node = root;
+    for (const part of e.id.split('/').slice(0, -1)) {
+      const path = node.path ? `${node.path}/${part}` : part;
+      let next = node.dirs.find((d) => d.path === path);
+      if (!next) node.dirs.push((next = { name: part, path, dirs: [], files: [] }));
+      node = next;
+    }
+    node.files.push(e);
+  }
+  const compress = (node: TreeNode): TreeNode => {
+    let n = node;
+    while (n.path && n.dirs.length === 1 && !n.files.length) n = { ...n.dirs[0], name: `${n.name}/${n.dirs[0].name}` };
+    return { ...n, dirs: n.dirs.map(compress) };
+  };
+  return compress(root);
+}
+
+const treeRows = new Map<string, HTMLElement>();
+const ROW = 'press flex min-h-11 w-full items-center gap-1.5 rounded-md py-1 pr-2 pl-[calc(--spacing(2)+var(--depth)*--spacing(4))] text-left hover:bg-(--interactive-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:min-h-8';
+
+function renderTree(node: TreeNode, depth: number, list: HTMLElement) {
+  for (const dir of node.dirs) {
+    const li = document.createElement('li');
+    li.innerHTML = `<button type="button" aria-expanded="true" class="${ROW} text-muted-foreground" style="--depth:${depth}" title="${esc(dir.path)}">${icon(CHEVRON, 'chevron size-4')}<span class="min-w-0 flex-1 truncate">${esc(dir.name)}</span></button><ul role="list"></ul>`;
+    const [button, ul] = li.children as unknown as [HTMLElement, HTMLElement];
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      ul.hidden = !open;
+    });
+    renderTree(dir, depth + 1, ul);
+    list.append(li);
+  }
+  for (const e of node.files) {
+    const [letter, label, color] = STATUS[e.diff.type];
+    const li = document.createElement('li');
+    li.innerHTML = `<button type="button" class="${ROW} aria-current:bg-(--interactive-pressed) data-viewed:text-faint" style="--depth:${depth}" title="${esc(e.id)}"><span class="size-4 shrink-0"></span><span class="min-w-0 flex-1 truncate">${esc(e.id.slice(e.id.lastIndexOf('/') + 1))}</span><span class="shrink-0 font-mono text-xs/5 ${color}" title="${label}"><span aria-hidden="true">${letter}</span><span class="sr-only">${label}</span></span></button>`;
+    const button = li.firstElementChild as HTMLElement;
+    button.toggleAttribute('data-viewed', isViewed(e));
+    button.addEventListener('click', () => {
+      go(e.id);
+      closeTree();
+    });
+    treeRows.set(e.id, button);
+    list.append(li);
+  }
+}
+
+function setCurrent(id: string | undefined) {
+  if (id === current) return;
+  if (current) treeRows.get(current)?.removeAttribute('aria-current');
+  current = id;
+  const row = id && treeRows.get(id);
+  if (row) {
+    row.setAttribute('aria-current', 'true');
+    row.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function go(id: string) {
+  setCurrent(id);
+  view.scrollTo({ type: 'item', id, align: 'start', behavior: 'instant' });
+}
+
+const treePanel = $('tree-panel');
+const treeToggle = $('tree-toggle');
+function closeTree() {
+  treePanel.removeAttribute('data-open');
+  treeToggle.setAttribute('aria-expanded', 'false');
+}
+treeToggle.addEventListener('click', () => {
+  const open = !treePanel.hasAttribute('data-open');
+  treePanel.toggleAttribute('data-open', open);
+  treeToggle.setAttribute('aria-expanded', String(open));
+});
+
+// Wiring
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-style]'))
+  button.addEventListener('click', () => {
+    style = button.dataset.style as typeof style;
+    storage.set('seediff:style', style);
+    syncLayout();
+  });
+$('wrap').addEventListener('click', () => {
+  wrap = !wrap;
+  storage.set('seediff:wrap', String(wrap));
+  syncLayout();
+});
+phone.addEventListener('change', syncLayout);
+narrow.addEventListener('change', syncLayout);
+
+let frame = 0;
+view.subscribeToScroll((scrollTop) => {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => {
+    const root = $('diffs');
+    let id: string | undefined = entries[0]?.id;
+    if (scrollTop >= root.scrollHeight - root.clientHeight - 1) id = entries.at(-1)?.id;
+    else for (const e of entries) {
+      const top = view.getTopForItem(e.id);
+      if (top === undefined || top > scrollTop + 1) break;
+      id = e.id;
+    }
+    setCurrent(id);
+  });
+});
+
+addEventListener('keydown', (ev) => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat && ev.key === 'v') return;
+  if ((ev.target as HTMLElement).closest('input:not([type=checkbox]), textarea, select, [contenteditable]')) return;
+  const index = entries.findIndex((e) => e.id === current);
+  if (ev.key === 'j' || ev.key === 'k') {
+    const top = current === undefined ? undefined : view.getTopForItem(current);
+    const target = ev.key === 'j' ? entries[index + 1] : top !== undefined && $('diffs').scrollTop > top + 2 ? entries[index] : entries[index - 1];
+    if (target) go(target.id);
+  } else if (ev.key === 'v' && current) toggleViewed(byId.get(current)!);
+  else if (ev.key === 's' && !phone.matches) {
+    style = style === 'split' ? 'unified' : 'split';
+    storage.set('seediff:style', style);
+    syncLayout();
+  } else return;
+  ev.preventDefault();
+});
+
+const tree = buildTree();
+const order: Entry[] = [];
+(function walk(node: TreeNode) {
+  node.dirs.forEach(walk);
+  order.push(...node.files);
+})(tree);
+entries.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+renderTree(tree, 0, $('tree'));
+setCurrent(entries[0]?.id);
+syncProgress();
+view.setup($('diffs'));
+view.setItems(entries.map(item));
+syncLayout();

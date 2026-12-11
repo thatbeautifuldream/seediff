@@ -17,7 +17,7 @@
     "node": ">=18.17"
   },
   "scripts": {
-    "build": "tsc --noEmit && esbuild src/index.ts --bundle --platform=node --format=esm --target=node18 --outfile=dist/index.js",
+    "build": "tailwindcss -i src/styles.css -o dist/styles.css --minify && tsc --noEmit && esbuild src/index.ts --bundle --platform=node --format=esm --target=node18 --outfile=dist/index.js && esbuild src/viewer.ts --bundle --minify --format=iife --target=es2022 --define:process.env.NODE_ENV='\"production\"' --external:shiki --external:'shiki/*' --external:@pierre/theming/themes --alias:@pierre/highlights/themes/loader=./src/themes.ts --outfile=dist/viewer.js && cp -R src/template.html src/fonts dist/",
     "dev": "npm run build && node dist/index.js",
     "prepublishOnly": "npm run build"
   },
@@ -29,8 +29,11 @@
   ],
   "license": "MIT",
   "devDependencies": {
+    "@pierre/diffs": "^1.7.3",
+    "@tailwindcss/cli": "^4.3.5",
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
   }
 }

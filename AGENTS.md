@@ -1,17 +1,26 @@
 # AGENTS.md
 
-seediff is a Node CLI, published to npm, that renders the changes on the current branch (or local changes) as one self-contained GitHub-style diff page in `os.tmpdir()`.
+seediff is a Node CLI, published to npm, that renders the changes on the current branch (or local changes) as one self-contained GitHub-style diff page at `os.tmpdir()/seediff.html`.
 
 ## Layout
 
-- `src/index.ts`: the CLI.
+- `src/index.ts`: the CLI. Runs git, builds the patch (untracked files are read directly), and fills the placeholders in the template (`"__DATA__"`, `/*__CSS__*/`, `/*__VIEWER__*/`).
+- `src/template.html`: the page markup.
+- `src/viewer.ts`: the page script. Renders the patch with `@pierre/diffs` `CodeView` (virtualized), plus the file tree, Viewed state, and keyboard shortcuts. Bundled separately as an IIFE.
+- `src/themes.ts`: replaces the Highlights theme catalog so only `pierre-light` and `pierre-dark` are bundled.
+- `src/styles.css`: Tailwind CSS v4 styles and design tokens, shared with ls-skills.
+- `src/fonts`: Allo and Paper Mono, inlined into the page.
 
 ## Commands
 
 ```sh
-npm run build   # type check and bundle into dist/
+npm run build   # Tailwind, type check, and bundles into dist/
 npm run dev     # build, then run the CLI
 ```
+
+## Page size
+
+The viewer uses the `highlights` backend of `@pierre/diffs` (one WebAssembly lexer for every language). The build marks `shiki` and `@pierre/theming/themes` external and aliases the Highlights theme loader to `src/themes.ts`, which keeps the bundle near 1.2 MB instead of 11 MB. Check `dist/viewer.js` size after upgrading `@pierre/diffs`.
 
 ## Conventions
 

@@ -6,7 +6,36 @@ See your branch as a GitHub-style diff before you push.
 npx seediff
 ```
 
-Coming soon.
+seediff writes one self-contained HTML page to your temp folder and opens it. The page works offline and needs no server.
+
+- A file tree, a +/− stat for each file, and sticky file headers
+- Split or unified layout, and line wrapping
+- A Viewed checkbox for each file. Viewed files collapse and stay viewed until their changes do
+- Lockfiles, generated files, and very large diffs start collapsed
+- Syntax highlighting for 190 languages, in light and dark to match your system
+- Smooth with hundreds of files, because only the visible lines are rendered
+
+## Usage
+
+```sh
+seediff            # the branch, plus uncommitted and untracked files, vs where it was cut from main
+seediff <base>     # vs another branch or commit, such as `seediff develop` or `seediff HEAD~3`
+seediff --local    # only uncommitted changes, untracked files included
+seediff --staged   # only staged changes
+seediff --no-open  # write the page without opening it
+```
+
+With no base, seediff compares against the merge base with `origin/HEAD`, `origin/main`, `origin/master`, `main`, or `master`, whichever it finds first.
+
+### Keyboard
+
+| Key | Action |
+| --- | --- |
+| `j` / `k` | Next / previous file |
+| `v` | Mark the current file as viewed |
+| `s` | Switch between split and unified |
+
+Needs Node.js 18.17 or later.
 
 ## Development
 

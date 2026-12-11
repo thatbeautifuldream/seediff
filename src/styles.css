@@ -1,0 +1,155 @@
+@import "tailwindcss";
+@source "./template.html";
+@source "./viewer.ts";
+
+@font-face {
+  font-family: Allo;
+  src: url("fonts/allo-variable-friendly.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Paper Mono";
+  src: url("fonts/PaperMono-Variable.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  :is(button, select, label):not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+:root {
+  --palette-near-black: #111;
+  --palette-warm-white: #fdfdfc;
+  --palette-black-rgb: 0 0 0;
+  --palette-white-rgb: 255 255 255;
+  --palette-soft-yellow: #fef991;
+
+  --background: var(--palette-warm-white);
+  --foreground: var(--palette-near-black);
+  --muted-foreground: color-mix(in srgb, rgb(var(--palette-black-rgb)) 65%, var(--background));
+  --faint: color-mix(in srgb, rgb(var(--palette-black-rgb)) 56%, var(--background));
+  --added: #1a7f37;
+  --removed: #cf222e;
+  --renamed: #9a6700;
+  --muted: rgb(var(--palette-black-rgb) / 4%);
+  --interactive-hover: rgb(var(--palette-black-rgb) / 6%);
+  --interactive-pressed: rgb(var(--palette-black-rgb) / 10%);
+  --border: rgb(var(--palette-black-rgb) / 7%);
+  --rule: var(--border);
+  --input: rgb(var(--palette-black-rgb) / 16%);
+  --ring: var(--faint);
+  --selection-background: var(--palette-soft-yellow);
+  --selection-foreground: var(--palette-near-black);
+  --scrollbar: rgb(var(--palette-black-rgb) / 18%);
+  --header-bg: color-mix(in srgb, var(--foreground) 3%, var(--background));
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: var(--palette-near-black);
+    --foreground: var(--palette-warm-white);
+    --muted-foreground: color-mix(in srgb, rgb(var(--palette-white-rgb)) 65%, var(--background));
+    --faint: color-mix(in srgb, rgb(var(--palette-white-rgb)) 53%, var(--background));
+    --added: #3fb950;
+    --removed: #f85149;
+    --renamed: #d29922;
+    --muted: rgb(var(--palette-white-rgb) / 6%);
+    --interactive-hover: rgb(var(--palette-white-rgb) / 8%);
+    --interactive-pressed: rgb(var(--palette-white-rgb) / 12%);
+    --border: rgb(var(--palette-white-rgb) / 10%);
+    --input: rgb(var(--palette-white-rgb) / 18%);
+    --scrollbar: rgb(var(--palette-white-rgb) / 20%);
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --font-sans: Allo, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Paper Mono", "SF Mono", SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-added: var(--added);
+  --color-removed: var(--removed);
+  --color-renamed: var(--renamed);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-rule: var(--rule);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+
+::selection {
+  background: var(--selection-background);
+  color: var(--selection-foreground);
+}
+
+@utility press {
+  transition: transform 160ms var(--ease-out);
+  &:active {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      transform: none;
+    }
+  }
+}
+
+@layer components {
+  .diff-view {
+    --diffs-font-family: var(--font-mono);
+    --diffs-header-font-family: var(--font-sans);
+    --diffs-font-size: 12.5px;
+    --diffs-light-bg: var(--palette-warm-white);
+    --diffs-dark-bg: var(--palette-near-black);
+    --diffs-bg-addition-override: color-mix(in srgb, var(--added) 10%, var(--background));
+    --diffs-bg-addition-number-override: color-mix(in srgb, var(--added) 16%, var(--background));
+    --diffs-bg-deletion-override: color-mix(in srgb, var(--removed) 10%, var(--background));
+    --diffs-bg-deletion-number-override: color-mix(in srgb, var(--removed) 16%, var(--background));
+    --diffs-bg-context-override: var(--background);
+    --diffs-bg-context-gutter-override: var(--background);
+    --diffs-bg-separator-override: var(--muted);
+    --diffs-bg-hover-override: var(--interactive-hover);
+  }
+  .diff-view diffs-container {
+    position: relative;
+    border-radius: var(--radius-lg);
+    overflow: clip;
+  }
+  .diff-view diffs-container::after {
+    content: "";
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    border: 1px solid var(--border);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .file-header[data-collapsed] {
+    border-bottom-color: transparent;
+  }
+  .path {
+    direction: rtl;
+    text-align: left;
+  }
+  [aria-expanded="false"] > .chevron {
+    rotate: -90deg;
+  }
+}
