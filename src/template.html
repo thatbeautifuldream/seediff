@@ -14,7 +14,7 @@
           id="tree-toggle"
           aria-controls="tree-panel"
           aria-expanded="false"
-          class="press relative inline-flex shrink-0 items-center gap-1.5 rounded-md py-1.5 pr-2.5 pl-2 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-(--interactive-pressed) md:hidden"
+          class="press relative inline-flex shrink-0 items-center gap-1.5 rounded-md py-1.5 pr-2.5 pl-2 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-(--interactive-pressed) lg:hidden"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" class="size-5 shrink-0 fill-current">
             <path d="M3 4h18v2H3V4Zm0 7h12v2H3v-2Zm0 7h18v2H3v-2Z" />
@@ -23,17 +23,17 @@
           <span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>
         </button>
         <div class="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-3">
-          <h1 id="title" class="truncate font-medium"></h1>
-          <p id="detail" class="truncate text-muted-foreground max-sm:hidden"></p>
+          <h1 id="title" class="min-w-0 truncate font-medium"></h1>
+          <p id="detail" class="min-w-0 shrink-[4] truncate text-muted-foreground max-lg:hidden"></p>
         </div>
         <p id="stat" class="shrink-0 font-mono text-xs/5 whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden"></p>
         <div class="flex shrink-0 items-center gap-2 text-muted-foreground tabular-nums whitespace-nowrap">
-          <span id="viewed-count"></span>
+          <span><span id="viewed-count"></span><span class="max-sm:sr-only"> viewed</span></span>
           <progress id="viewed-bar" class="h-1.5 w-16 appearance-none overflow-hidden rounded-full bg-(--interactive-pressed) max-sm:hidden [&::-moz-progress-bar]:bg-added [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-added"></progress>
         </div>
         <div role="group" aria-label="Diff layout" class="flex shrink-0 rounded-lg p-0.5 inset-ring inset-ring-border max-md:hidden">
-          <button type="button" data-style="split" class="press rounded-md px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground">Split</button>
-          <button type="button" data-style="unified" class="press rounded-md px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground">Unified</button>
+          <button type="button" data-style="split" class="press relative rounded-md px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground">Split<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
+          <button type="button" data-style="unified" class="press relative rounded-md px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground">Unified<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
         </div>
         <button
           type="button"
@@ -42,16 +42,17 @@
           class="press relative shrink-0 rounded-md px-2 py-1 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-(--interactive-pressed) aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground max-sm:hidden"
         >
           Wrap
+          <span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>
         </button>
       </header>
       <div class="relative flex min-h-0 flex-1">
         <nav
           id="tree-panel"
           aria-label="Changed files"
-          class="flex w-72 shrink-0 flex-col border-r border-rule bg-background not-data-open:max-md:hidden max-md:absolute max-md:inset-0 max-md:z-10 max-md:w-auto max-md:border-r-0 lg:w-80"
+          class="flex w-72 shrink-0 flex-col border-r border-rule bg-background not-data-open:max-lg:hidden max-lg:absolute max-lg:inset-0 max-lg:z-10 max-lg:w-auto max-lg:border-r-0 xl:w-80"
         >
           <ul id="tree" role="list" class="min-h-0 flex-1 overflow-auto p-2"></ul>
-          <p class="shrink-0 border-t border-rule px-4 py-2.5 text-faint max-md:hidden">
+          <p class="shrink-0 border-t border-rule px-4 py-2.5 text-faint pointer-coarse:hidden">
             <kbd class="font-mono">j</kbd> <kbd class="font-mono">k</kbd> files · <kbd class="font-mono">v</kbd> viewed · <kbd class="font-mono">s</kbd> split
           </p>
         </nav>

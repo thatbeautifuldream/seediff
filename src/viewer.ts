@@ -69,7 +69,7 @@ const byId = new Map(entries.map((e) => [e.id, e]));
 
 const phone = matchMedia('(max-width: 47.99rem)');
 const narrow = matchMedia('(max-width: 39.99rem)');
-let style: 'split' | 'unified' = (storage.get('seediff:style') as 'split' | 'unified' | null) ?? (innerWidth >= 1024 ? 'split' : 'unified');
+let style: 'split' | 'unified' = (storage.get('seediff:style') as 'split' | 'unified' | null) ?? (innerWidth >= 1280 ? 'split' : 'unified');
 let wrap = storage.get('seediff:wrap') === 'true';
 let current: string | undefined;
 
@@ -77,6 +77,7 @@ const totalAdds = entries.reduce((n, e) => n + e.adds, 0);
 const totalDels = entries.reduce((n, e) => n + e.dels, 0);
 document.title = `${data.title} · seediff`;
 $('title').textContent = data.title;
+$('title').title = `${data.title} ${data.detail}`;
 $('detail').textContent = data.detail;
 $('stat').innerHTML = `${entries.length} ${entries.length === 1 ? 'file' : 'files'} <span class="text-added">+${totalAdds.toLocaleString()}</span> <span class="text-removed">−${totalDels.toLocaleString()}</span>`;
 
@@ -97,7 +98,7 @@ function header(e: Entry) {
   if (e.header) return syncHeader(e);
   const el = document.createElement('div');
   const renamed = e.diff.prevName && e.diff.prevName !== e.diff.name ? e.diff.prevName : '';
-  el.className = 'file-header flex min-h-11 items-center gap-2 border-b border-rule bg-(--header-bg) py-1 pr-2 pl-1 text-foreground';
+  el.className = 'file-header flex min-h-11 items-center gap-2 border-b border-rule bg-(--header-bg) py-1 pr-2 pl-1 font-sans text-base/6 text-foreground sm:text-sm/5';
   el.innerHTML = `
     ${
       e.diff.hunks.length
@@ -105,19 +106,19 @@ function header(e: Entry) {
     <span class="flex shrink-0 items-center gap-1.5 font-mono text-xs/5 text-muted-foreground tabular-nums max-sm:hidden" title="${e.adds} additions and ${e.dels} deletions"><span class="text-added">+${e.adds}</span><span class="text-removed">−${e.dels}</span><span class="flex gap-px" aria-hidden="true">${blocks(e)}</span></span>`
         : '<span class="size-8 shrink-0"></span>'
     }
-    <span class="path min-w-0 flex-1 truncate font-mono text-[0.8125rem]/5" title="${esc(renamed ? `${renamed} → ${e.id}` : e.id)}">&lrm;${renamed ? `<span class="text-muted-foreground">${esc(renamed)} → </span>` : ''}${esc(e.id)}&lrm;</span>
+    <span class="path min-w-0 flex-1 truncate font-mono text-sm/5 sm:text-[0.8125rem]/5" title="${esc(renamed ? `${renamed} → ${e.id}` : e.id)}">&lrm;${renamed ? `<span class="text-muted-foreground">${esc(renamed)} → </span>` : ''}${esc(e.id)}&lrm;</span>
     ${e.note ? `<span class="shrink-0 text-faint max-sm:hidden">${e.note}</span>` : ''}
-    <button type="button" data-copy aria-label="Copy file path" title="Copy file path" class="press grid size-8 shrink-0 place-items-center rounded-md text-faint hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:hidden">${icon(COPY)}</button>
-    <label class="press flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted-foreground inset-ring inset-ring-border has-checked:bg-(--interactive-pressed) has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring hover:text-foreground">
-      <input type="checkbox" name="viewed" class="size-4 accent-(--added) outline-none" />Viewed
+    <button type="button" data-copy aria-label="Copy file path" title="Copy file path" class="press relative grid size-8 shrink-0 place-items-center rounded-md text-faint hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:hidden">${icon(COPY)}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
+    <label class="press relative flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted-foreground inset-ring inset-ring-border has-checked:bg-(--interactive-pressed) has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring hover:text-foreground">
+      <input type="checkbox" name="viewed" class="size-5 accent-(--added) outline-none sm:size-4" />Viewed<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>
     </label>`;
   el.querySelector('[data-collapse]')?.addEventListener('click', () => setCollapsed(e, !e.collapsed));
   el.querySelector('input')!.addEventListener('change', () => toggleViewed(e));
   el.querySelector('[data-copy]')?.addEventListener('click', (ev) => {
     const button = ev.currentTarget as HTMLElement;
     void navigator.clipboard.writeText(e.id).then(() => {
-      button.innerHTML = icon(CHECK);
-      setTimeout(() => (button.innerHTML = icon(COPY)), 1500);
+      button.querySelector('svg')!.outerHTML = icon(CHECK);
+      setTimeout(() => (button.querySelector('svg')!.outerHTML = icon(COPY)), 1500);
     });
   });
   e.header = el;
@@ -174,7 +175,7 @@ function toggleViewed(e: Entry) {
 
 function syncProgress() {
   const done = entries.filter(isViewed).length;
-  $('viewed-count').textContent = `${done} / ${entries.length} viewed`;
+  $('viewed-count').textContent = `${done}/${entries.length}`;
   const bar = $('viewed-bar') as HTMLProgressElement;
   bar.max = entries.length;
   bar.value = done;
@@ -210,7 +211,7 @@ function buildTree() {
 }
 
 const treeRows = new Map<string, HTMLElement>();
-const ROW = 'press flex min-h-11 w-full items-center gap-1.5 rounded-md py-1 pr-2 pl-[calc(--spacing(2)+var(--depth)*--spacing(4))] text-left hover:bg-(--interactive-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:min-h-8';
+const ROW = 'press flex min-h-11 w-full items-center gap-1.5 rounded-md py-1 pr-2 pl-[calc(--spacing(2)+var(--depth)*--spacing(4))] text-left hover:bg-(--interactive-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-fine:min-h-8';
 
 function renderTree(node: TreeNode, depth: number, list: HTMLElement) {
   for (const dir of node.dirs) {
@@ -228,7 +229,7 @@ function renderTree(node: TreeNode, depth: number, list: HTMLElement) {
   for (const e of node.files) {
     const [letter, label, color] = STATUS[e.diff.type];
     const li = document.createElement('li');
-    li.innerHTML = `<button type="button" class="${ROW} aria-current:bg-(--interactive-pressed) data-viewed:text-faint" style="--depth:${depth}" title="${esc(e.id)}"><span class="size-4 shrink-0"></span><span class="min-w-0 flex-1 truncate">${esc(e.id.slice(e.id.lastIndexOf('/') + 1))}</span><span class="shrink-0 font-mono text-xs/5 ${color}" title="${label}"><span aria-hidden="true">${letter}</span><span class="sr-only">${label}</span></span></button>`;
+    li.innerHTML = `<button type="button" class="${ROW} aria-current:bg-(--interactive-pressed) data-viewed:text-faint" style="--depth:${depth}" title="${esc(e.id)}"><span class="size-4 shrink-0"></span><span class="min-w-0 flex-1 truncate">${esc(e.id.slice(e.id.lastIndexOf('/') + 1))}</span><span class="shrink-0 font-mono text-sm/5 sm:text-xs/5 ${color}" title="${label}"><span aria-hidden="true">${letter}</span><span class="sr-only">${label}</span></span></button>`;
     const button = li.firstElementChild as HTMLElement;
     button.toggleAttribute('data-viewed', isViewed(e));
     button.addEventListener('click', () => {
@@ -302,13 +303,14 @@ view.subscribeToScroll((scrollTop) => {
 
 addEventListener('keydown', (ev) => {
   if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat && ev.key === 'v') return;
-  if ((ev.target as HTMLElement).closest('input:not([type=checkbox]), textarea, select, [contenteditable]')) return;
+  if ((ev.target as HTMLElement).closest?.('input:not([type=checkbox]), textarea, select, [contenteditable]')) return;
   const index = entries.findIndex((e) => e.id === current);
   if (ev.key === 'j' || ev.key === 'k') {
     const top = current === undefined ? undefined : view.getTopForItem(current);
     const target = ev.key === 'j' ? entries[index + 1] : top !== undefined && $('diffs').scrollTop > top + 2 ? entries[index] : entries[index - 1];
     if (target) go(target.id);
   } else if (ev.key === 'v' && current) toggleViewed(byId.get(current)!);
+  else if (ev.key === 'Escape' && treePanel.hasAttribute('data-open')) closeTree();
   else if (ev.key === 's' && !phone.matches) {
     style = style === 'split' ? 'unified' : 'split';
     storage.set('seediff:style', style);
@@ -323,7 +325,8 @@ const order: Entry[] = [];
   node.dirs.forEach(walk);
   order.push(...node.files);
 })(tree);
-entries.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+const rank = new Map(order.map((e, i) => [e, i]));
+entries.sort((a, b) => rank.get(a)! - rank.get(b)!);
 renderTree(tree, 0, $('tree'));
 setCurrent(entries[0]?.id);
 syncProgress();
