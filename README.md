@@ -2,6 +2,8 @@
 
 See your branch as a GitHub-style diff before you push.
 
+![seediff showing a branch diff in split and unified layouts, with the phone layout beside it](.github/screenshot.png)
+
 ```sh
 npx seediff
 ```
