@@ -102,14 +102,14 @@ function header(e: Entry) {
   el.innerHTML = `
     ${
       e.diff.hunks.length
-        ? `<button type="button" data-collapse class="press relative grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">${icon(CHEVRON, 'chevron size-4')}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
+        ? `<button type="button" data-collapse class="relative grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">${icon(CHEVRON, 'chevron size-4')}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
     <span class="flex shrink-0 items-center gap-1.5 font-mono text-xs/5 text-muted-foreground tabular-nums max-sm:hidden" title="${e.adds} additions and ${e.dels} deletions"><span class="text-added">+${e.adds}</span><span class="text-removed">−${e.dels}</span><span class="flex gap-px" aria-hidden="true">${blocks(e)}</span></span>`
         : '<span class="size-8 shrink-0"></span>'
     }
     <span class="path min-w-0 flex-1 truncate font-mono text-sm/5 sm:text-[0.8125rem]/5" title="${esc(renamed ? `${renamed} → ${e.id}` : e.id)}">&lrm;${renamed ? `<span class="text-muted-foreground">${esc(renamed)} → </span>` : ''}${esc(e.id)}&lrm;</span>
     ${e.note ? `<span class="shrink-0 text-faint max-sm:hidden">${e.note}</span>` : ''}
-    <button type="button" data-copy aria-label="Copy file path" title="Copy file path" class="press relative grid size-8 shrink-0 place-items-center rounded-md text-faint hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:hidden">${icon(COPY)}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
-    <label class="press relative flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted-foreground inset-ring inset-ring-border has-checked:bg-(--interactive-pressed) has-checked:text-foreground hover:text-foreground">
+    <button type="button" data-copy aria-label="Copy file path" title="Copy file path" class="relative grid size-8 shrink-0 place-items-center rounded-md text-faint hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:hidden">${icon(COPY)}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
+    <label class="relative flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted-foreground inset-ring inset-ring-border has-checked:bg-(--interactive-pressed) has-checked:text-foreground hover:text-foreground">
       <span class="group inline-grid size-5 shrink-0 grid-cols-1 sm:size-4">
         <input type="checkbox" name="viewed" class="col-start-1 row-start-1 appearance-none rounded-sm border border-gray-300 bg-white checked:border-(--added) checked:bg-(--added) indeterminate:border-(--added) indeterminate:bg-(--added) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--added) disabled:border-gray-300 disabled:bg-gray-100 disabled:checked:bg-gray-100 dark:border-white/15 dark:bg-white/5 dark:checked:border-[#238636] dark:checked:bg-[#238636] dark:indeterminate:border-[#238636] dark:indeterminate:bg-[#238636] dark:focus-visible:outline-[#238636] dark:disabled:border-white/5 dark:disabled:bg-white/10 dark:disabled:checked:bg-white/10 forced-colors:appearance-auto" />
         <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" class="pointer-events-none col-start-1 row-start-1 size-7/8 self-center justify-self-center stroke-white group-has-disabled:stroke-gray-950/25 dark:group-has-disabled:stroke-white/25"><path d="M3 8L6 11L11 3.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="group-not-has-checked:opacity-0" /><path d="M3 7H11" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="group-not-has-indeterminate:opacity-0" /></svg>
@@ -214,7 +214,7 @@ function buildTree() {
 }
 
 const treeRows = new Map<string, HTMLElement>();
-const ROW = 'press flex min-h-11 w-full items-center gap-1.5 rounded-md py-1 pr-2 pl-[calc(--spacing(2)+var(--depth)*--spacing(4))] text-left hover:bg-(--interactive-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-fine:min-h-8';
+const ROW = 'flex min-h-11 w-full items-center gap-1.5 rounded-md py-1 pr-2 pl-[calc(--spacing(2)+var(--depth)*--spacing(4))] text-left hover:bg-(--interactive-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-fine:min-h-8';
 
 function renderTree(node: TreeNode, depth: number, list: HTMLElement) {
   for (const dir of node.dirs) {

@@ -24,7 +24,7 @@
           id="tree-toggle"
           aria-controls="tree-panel"
           aria-expanded="false"
-          class="press relative inline-flex shrink-0 items-center gap-1.5 rounded-md py-1.5 pr-2.5 pl-2 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-(--interactive-pressed) lg:hidden"
+          class="relative inline-flex shrink-0 items-center gap-1.5 rounded-md py-1.5 pr-2.5 pl-2 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-(--interactive-pressed) lg:hidden"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" class="size-5 shrink-0 fill-current">
             <path d="M3 4h18v2H3V4Zm0 7h12v2H3v-2Zm0 7h18v2H3v-2Z" />
@@ -45,14 +45,14 @@
           <span><span id="viewed-count"></span><span class="max-sm:sr-only"> viewed</span></span>
         </div>
         <div role="group" aria-label="Diff layout" class="flex shrink-0 rounded-lg p-0.5 inset-ring inset-ring-border max-md:hidden">
-          <button type="button" data-style="split" class="press relative rounded-md px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground">Split<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
-          <button type="button" data-style="unified" class="press relative rounded-md px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground">Unified<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
+          <button type="button" data-style="split" class="relative rounded-md px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground">Split<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
+          <button type="button" data-style="unified" class="relative rounded-md px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground">Unified<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
         </div>
         <button
           type="button"
           id="wrap"
           aria-pressed="false"
-          class="press relative shrink-0 rounded-md px-2 py-1 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-(--interactive-pressed) aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground max-sm:hidden"
+          class="relative shrink-0 rounded-md px-2 py-1 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-(--interactive-pressed) aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground max-sm:hidden"
         >
           Wrap
           <span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>
@@ -65,7 +65,7 @@
           class="flex w-72 shrink-0 flex-col border-r border-rule bg-background not-data-open:max-lg:hidden max-lg:absolute max-lg:inset-0 max-lg:z-10 max-lg:w-auto max-lg:border-r-0 xl:w-80"
         >
           <ul id="tree" role="list" class="min-h-0 flex-1 overflow-auto p-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"></ul>
-          <button type="button" id="shortcuts-toggle" aria-haspopup="dialog" class="press flex shrink-0 items-center justify-between gap-2 border-t border-rule px-4 py-2.5 text-left text-faint hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:hidden">
+          <button type="button" id="shortcuts-toggle" aria-haspopup="dialog" class="flex shrink-0 items-center justify-between gap-2 border-t border-rule px-4 py-2.5 text-left text-faint hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:hidden">
             Keyboard shortcuts <kbd class="kbd">?</kbd>
           </button>
         </nav>
