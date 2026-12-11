@@ -50,7 +50,6 @@
   --selection-foreground: var(--palette-near-black);
   --scrollbar: rgb(var(--palette-black-rgb) / 18%);
   --header-bg: color-mix(in srgb, var(--foreground) 3%, var(--background));
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: light;
 }
 
