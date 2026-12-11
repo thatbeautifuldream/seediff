@@ -38,8 +38,11 @@
         </div>
         <p id="stat" class="shrink-0 font-mono text-xs/5 whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden"></p>
         <div class="flex shrink-0 items-center gap-2 text-muted-foreground tabular-nums whitespace-nowrap">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" class="size-5 shrink-0 -rotate-90 sm:size-4">
+            <circle cx="8" cy="8" r="6.5" stroke-width="2" class="stroke-(--interactive-pressed)" />
+            <circle id="viewed-ring" cx="8" cy="8" r="6.5" stroke-width="2" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" class="stroke-added" />
+          </svg>
           <span><span id="viewed-count"></span><span class="max-sm:sr-only"> viewed</span></span>
-          <progress id="viewed-bar" class="h-1.5 w-16 appearance-none overflow-hidden rounded-full bg-(--interactive-pressed) max-sm:hidden [&::-moz-progress-bar]:bg-added [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-added"></progress>
         </div>
         <div role="group" aria-label="Diff layout" class="flex shrink-0 rounded-lg p-0.5 inset-ring inset-ring-border max-md:hidden">
           <button type="button" data-style="split" class="press relative rounded-md px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground">Split<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>

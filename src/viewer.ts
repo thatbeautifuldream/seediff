@@ -181,9 +181,7 @@ function toggleViewed(e: Entry) {
 function syncProgress() {
   const done = entries.filter(isViewed).length;
   $('viewed-count').textContent = `${done}/${entries.length}`;
-  const bar = $('viewed-bar') as HTMLProgressElement;
-  bar.max = entries.length;
-  bar.value = done;
+  $('viewed-ring').setAttribute('stroke-dashoffset', String(1 - done / entries.length));
 }
 
 function syncLayout() {
