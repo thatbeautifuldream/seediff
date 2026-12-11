@@ -127,6 +127,9 @@
     --diffs-bg-separator-override: var(--muted);
     --diffs-bg-hover-override: var(--interactive-hover);
   }
+  *, ::before, ::after {
+    corner-shape: squircle !important;
+  }
   .diff-view diffs-container {
     position: relative;
     border-radius: var(--radius-lg);

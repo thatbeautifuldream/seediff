@@ -146,6 +146,7 @@ function options() {
     overflow: wrap || narrow.matches ? 'wrap' : 'scroll',
     themeType: isDark() ? 'dark' : 'light',
     preferredHighlighter: 'highlights',
+    unsafeCSS: '*, ::before, ::after { corner-shape: squircle !important; }',
     stickyHeaders: true,
     itemMetrics: { diffHeaderHeight: 45 },
     layout: { paddingTop: 12, paddingBottom: 48, gap: 12 },
