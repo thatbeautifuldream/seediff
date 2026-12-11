@@ -20,7 +20,7 @@
 }
 
 @layer base {
-  :is(button, select, label):not(:disabled) {
+  :is(button, select, label, input[type="checkbox"]):not(:disabled) {
     cursor: pointer;
   }
 }
