@@ -2,7 +2,7 @@
 
 See your branch as a GitHub-style diff before you push.
 
-![seediff showing a branch diff in split and unified layouts, with the phone layout beside it](.github/screenshot.png)
+![seediff showing a branch diff in split layout, the keyboard shortcuts dialog, and the phone layout](.github/screenshot.png)
 
 ```sh
 npx seediff
