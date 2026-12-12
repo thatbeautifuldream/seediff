@@ -24,6 +24,7 @@ seediff            # the branch, plus uncommitted and untracked files, vs where 
 seediff <base>     # vs another branch or commit, such as `seediff develop` or `seediff HEAD~3`
 seediff --local    # only uncommitted changes, untracked files included
 seediff --staged   # only staged changes
+seediff -w         # ignore whitespace changes
 seediff --no-open  # write the page without opening it
 ```
 

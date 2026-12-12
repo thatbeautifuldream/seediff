@@ -17,6 +17,7 @@ the branch was cut from origin/HEAD, origin/main, origin/master, main or master.
 Options:
   --local        Only uncommitted changes (working tree vs HEAD)
   --staged       Only staged changes
+  -w             Ignore whitespace changes
   --no-open      Write the page but don't open it
   -v, --version  Print the version
   -h, --help     Print this help`;
@@ -28,6 +29,7 @@ try {
     options: {
       local: { type: 'boolean' },
       staged: { type: 'boolean' },
+      w: { type: 'boolean', short: 'w' },
       'no-open': { type: 'boolean' },
       version: { type: 'boolean', short: 'v' },
       help: { type: 'boolean', short: 'h' },
@@ -56,7 +58,7 @@ const tryGit = (...a: string[]) => {
     return '';
   }
 };
-const diff = (...a: string[]) => git('diff', '--no-color', '--no-ext-diff', '-M', '--src-prefix=a/', '--dst-prefix=b/', ...a);
+const diff = (...a: string[]) => git('diff', '--no-color', '--no-ext-diff', '-M', '--src-prefix=a/', '--dst-prefix=b/', ...(args.w ? ['-w'] : []), ...a);
 
 if (tryGit('rev-parse', '--is-inside-work-tree') !== 'true') {
   console.error('seediff: not inside a git repository');
@@ -110,6 +112,8 @@ if (args.staged) {
   title = branch;
   detail = `compared to ${base!.replace(/^origin\/HEAD$/, tryGit('rev-parse', '--abbrev-ref', 'origin/HEAD') || base)} at ${mergeBase.slice(0, 7)}`;
 }
+
+if (args.w) detail += ', ignoring whitespace';
 
 if (!patch.trim()) {
   console.log('seediff: no changes');
