@@ -24,22 +24,22 @@
           id="tree-toggle"
           aria-controls="tree-panel"
           aria-expanded="false"
-          class="relative inline-flex shrink-0 items-center gap-1.5 rounded-md py-1.5 pr-2.5 pl-2 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-(--interactive-pressed) lg:hidden"
+          class="relative inline-flex shrink-0 items-center gap-1.5 rounded-md py-1.5 pr-2 pl-2 text-muted-foreground sm:pr-2.5 hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-(--interactive-pressed) lg:hidden"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-5 shrink-0 sm:size-4"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></svg>
-          Files
+          <span class="max-sm:sr-only">Files</span>
           <span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>
         </button>
         <div class="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-3">
-          <h1 id="title" class="min-w-0 truncate font-medium"></h1>
-          <p id="detail" class="min-w-0 shrink-[4] truncate text-muted-foreground max-lg:hidden"></p>
+          <h1 id="title" class="min-w-0 truncate font-medium sm:max-w-[32ch]"></h1>
+          <p id="detail" class="min-w-0 shrink-[4] truncate text-muted-foreground max-xl:hidden"></p>
           <button type="button" id="commits-toggle" popovertarget="commits" hidden class="flex shrink-0 items-center gap-1.5 self-center rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:hidden">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4 shrink-0"><circle cx="12" cy="12" r="3" /><line x1="3" x2="9" y1="12" y2="12" /><line x1="15" x2="21" y1="12" y2="12" /></svg>
             <span id="commits-count"></span>
           </button>
         </div>
         <p id="stat" class="shrink-0 whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden"></p>
-        <button type="button" id="copy-notes" hidden class="relative flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-muted-foreground inset-ring inset-ring-border hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" title="Copy all notes as Markdown">
+        <button type="button" id="copy-notes" hidden class="relative flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 sm:px-2.5 text-muted-foreground inset-ring inset-ring-border hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" title="Copy all notes as Markdown">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-5 shrink-0 sm:size-4"><path d="m15 11-3 3 3 3" /><path d="M16 4h2a2 2 0 0 1 2 2v4" /><path d="M20 14h-8" /><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /><rect x="8" y="2" width="8" height="4" rx="1" /></svg>
           <span id="copy-notes-label" class="max-sm:sr-only">Copy notes</span>
           <span id="notes-count" class="rounded-full bg-(--interactive-pressed) px-1.5 text-xs/5 text-foreground tabular-nums"></span>

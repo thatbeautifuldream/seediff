@@ -63,7 +63,7 @@ function summarize(e: Entry, whitespaceOnly = false) {
           ? 'Renamed without changes'
           : diff.type === 'new' || diff.type === 'deleted'
             ? 'Empty file'
-            : 'Mode changed';
+            : `Mode ${diff.prevMode ?? ''} → ${diff.mode ?? ''}`;
   e.collapsed = isViewed(e) || (!!e.note && !!diff.hunks.length);
 }
 
@@ -136,7 +136,7 @@ function header(e: Entry) {
     ${
       e.diff.hunks.length
         ? `<button type="button" data-collapse class="relative grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">${icon(CHEVRON, 'chevron size-4')}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
-    <span class="flex shrink-0 items-center gap-1.5 font-mono text-xs/5 text-muted-foreground tabular-nums max-sm:hidden" title="${e.adds} additions and ${e.dels} deletions"><span class="text-added">+${e.adds}</span><span class="text-removed">−${e.dels}</span><span class="flex gap-px" aria-hidden="true">${blocks(e)}</span></span>`
+    <span class="flex shrink-0 items-center gap-1.5 font-mono text-xs/5 text-muted-foreground tabular-nums max-sm:hidden" title="${e.adds.toLocaleString()} additions and ${e.dels.toLocaleString()} deletions"><span class="text-added">+${e.adds.toLocaleString()}</span><span class="text-removed">−${e.dels.toLocaleString()}</span><span class="flex gap-px" aria-hidden="true">${blocks(e)}</span></span>`
         : '<span class="size-8 shrink-0"></span>'
     }
     <span class="path min-w-0 truncate font-mono text-sm/5 sm:text-[0.8125rem]/5" title="${esc(renamed ? `${renamed} → ${e.id}` : e.id)}">&lrm;${renamed ? `<span class="text-muted-foreground">${esc(renamed)} → </span>` : ''}${esc(e.id)}&lrm;</span>
@@ -418,13 +418,19 @@ function buildTree() {
   return compress(root);
 }
 
+function middle(name: string) {
+  const chars = Array.from(name);
+  const tail = chars.length > 20 ? chars.splice(-10).join('').trimStart() : '';
+  return `<span class="flex min-w-0 flex-1"><span class="truncate">${esc(chars.join(''))}</span><span class="shrink-0 whitespace-pre">${esc(tail)}</span></span>`;
+}
+
 const treeRows = new Map<string, HTMLElement>();
 const ROW = 'flex min-h-11 w-full items-center gap-1.5 rounded-md py-1 pr-2 pl-[calc(--spacing(2)+var(--depth)*--spacing(4))] text-left hover:bg-(--interactive-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-fine:min-h-8';
 
 function renderTree(node: TreeNode, depth: number, list: HTMLElement) {
   for (const dir of node.dirs) {
     const li = document.createElement('li');
-    li.innerHTML = `<button type="button" aria-expanded="true" class="${ROW} text-muted-foreground" style="--depth:${depth}" title="${esc(dir.path)}">${icon(CHEVRON, 'chevron size-4')}<span class="min-w-0 flex-1 truncate">${esc(dir.name)}</span></button><ul role="list"></ul>`;
+    li.innerHTML = `<button type="button" aria-expanded="true" class="${ROW} text-muted-foreground" style="--depth:${depth}" title="${esc(dir.path)}">${icon(CHEVRON, 'chevron size-4')}${middle(dir.name)}</button><ul role="list"></ul>`;
     const [button, ul] = li.children as unknown as [HTMLElement, HTMLElement];
     button.addEventListener('click', () => {
       const open = button.getAttribute('aria-expanded') !== 'true';
@@ -437,7 +443,7 @@ function renderTree(node: TreeNode, depth: number, list: HTMLElement) {
   for (const e of node.files) {
     const [letter, label, color] = STATUS[e.diff.type];
     const li = document.createElement('li');
-    li.innerHTML = `<button type="button" class="${ROW} aria-current:bg-(--interactive-pressed) data-viewed:text-faint" style="--depth:${depth}" title="${esc(e.id)}"><span class="size-4 shrink-0"></span><span class="min-w-0 flex-1 truncate">${esc(e.id.slice(e.id.lastIndexOf('/') + 1))}</span><span data-notes hidden class="flex shrink-0 items-center gap-1 text-muted-foreground tabular-nums" title="Notes">${icon(MESSAGE, 'size-3.5')}<span></span></span><span class="shrink-0 font-mono text-sm/5 sm:text-xs/5 ${color}" title="${label}"><span aria-hidden="true">${letter}</span><span class="sr-only">${label}</span></span></button>`;
+    li.innerHTML = `<button type="button" class="${ROW} aria-current:bg-(--interactive-pressed) data-viewed:text-faint" style="--depth:${depth}" title="${esc(e.id)}"><span class="size-4 shrink-0"></span>${middle(e.id.slice(e.id.lastIndexOf('/') + 1))}<span data-notes hidden class="flex shrink-0 items-center gap-1 text-muted-foreground tabular-nums" title="Notes">${icon(MESSAGE, 'size-3.5')}<span></span></span><span class="shrink-0 font-mono text-sm/5 sm:text-xs/5 ${color}" title="${label}"><span aria-hidden="true">${letter}</span><span class="sr-only">${label}</span></span></button>`;
     const button = li.firstElementChild as HTMLElement;
     button.toggleAttribute('data-viewed', isViewed(e));
     button.addEventListener('click', () => {
