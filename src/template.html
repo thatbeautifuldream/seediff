@@ -35,8 +35,9 @@
           <p id="detail" class="min-w-0 shrink-[4] truncate text-muted-foreground max-lg:hidden"></p>
         </div>
         <p id="stat" class="shrink-0 whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden"></p>
-        <div class="flex shrink-0 items-center gap-2 text-muted-foreground tabular-nums whitespace-nowrap">
-          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" class="size-5 shrink-0 -rotate-90 sm:size-4">
+        <div id="progress" class="flex shrink-0 items-center gap-2 text-muted-foreground tabular-nums whitespace-nowrap data-done:text-foreground">
+          <svg id="viewed-done" hidden viewBox="0 0 16 16" aria-hidden="true" class="size-5 shrink-0 sm:size-4"><circle cx="8" cy="8" r="8" class="fill-added" /><path d="m4.75 8.25 2.25 2.25 4.25-4.75" fill="none" stroke="white" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <svg id="viewed-progress" viewBox="0 0 16 16" fill="none" aria-hidden="true" class="size-5 shrink-0 -rotate-90 sm:size-4">
             <circle cx="8" cy="8" r="6.5" stroke-width="2" class="stroke-(--interactive-pressed)" />
             <circle id="viewed-ring" cx="8" cy="8" r="6.5" stroke-width="2" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" class="stroke-added" />
           </svg>

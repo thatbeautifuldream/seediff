@@ -110,13 +110,18 @@ function header(e: Entry) {
     <button type="button" data-copy aria-label="Copy file path" title="Copy file path" class="relative -ml-1 grid size-8 shrink-0 place-items-center rounded-md text-faint hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:hidden">${icon(COPY)}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
     <span class="flex-1"></span>
     ${e.note ? `<span class="shrink-0 text-faint max-sm:hidden">${e.note}</span>` : ''}
+    ${e.note && e.diff.hunks.length ? '<button type="button" data-load class="relative shrink-0 rounded-md px-2 py-1 text-foreground hover:bg-(--interactive-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">Load diff<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>' : ''}
     <label class="relative flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted-foreground inset-ring inset-ring-border has-checked:bg-(--interactive-pressed) has-checked:text-foreground hover:text-foreground">
       <span class="group inline-grid size-5 shrink-0 grid-cols-1 sm:size-4">
         <input type="checkbox" name="viewed" class="col-start-1 row-start-1 appearance-none rounded-sm border border-gray-300 bg-white checked:border-(--added) checked:bg-(--added) indeterminate:border-(--added) indeterminate:bg-(--added) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--added) disabled:border-gray-300 disabled:bg-gray-100 disabled:checked:bg-gray-100 dark:border-white/15 dark:bg-white/5 dark:checked:border-[#238636] dark:checked:bg-[#238636] dark:indeterminate:border-[#238636] dark:indeterminate:bg-[#238636] dark:focus-visible:outline-[#238636] dark:disabled:border-white/5 dark:disabled:bg-white/10 dark:disabled:checked:bg-white/10 forced-colors:appearance-auto" />
         <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" class="pointer-events-none col-start-1 row-start-1 size-7/8 self-center justify-self-center stroke-white group-has-disabled:stroke-gray-950/25 dark:group-has-disabled:stroke-white/25"><path d="M3 8L6 11L11 3.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="group-not-has-checked:opacity-0" /><path d="M3 7H11" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="group-not-has-indeterminate:opacity-0" /></svg>
       </span>Viewed<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>
     </label>`;
-  el.querySelector('[data-collapse]')?.addEventListener('click', () => setCollapsed(e, !e.collapsed));
+  el.querySelector('[data-collapse]')?.addEventListener('click', (ev) => {
+    const collapsed = !e.collapsed;
+    for (const x of (ev as MouseEvent).altKey ? entries : [e]) if (x.diff.hunks.length) setCollapsed(x, collapsed);
+  });
+  el.querySelector('[data-load]')?.addEventListener('click', () => setCollapsed(e, false));
   el.querySelector('input')!.addEventListener('change', () => toggleViewed(e));
   el.querySelector('[data-copy]')?.addEventListener('click', (ev) => {
     const button = ev.currentTarget as HTMLElement;
@@ -135,6 +140,8 @@ function syncHeader(e: Entry) {
   const button = el.querySelector('[data-collapse]');
   button?.setAttribute('aria-expanded', String(!e.collapsed));
   button?.setAttribute('aria-label', `${e.collapsed ? 'Expand' : 'Collapse'} ${e.id}`);
+  button?.setAttribute('title', `${e.collapsed ? 'Expand' : 'Collapse'} (Alt-click for all files)`);
+  el.querySelector('[data-load]')?.toggleAttribute('hidden', !e.collapsed || isViewed(e));
   el.querySelector('input')!.checked = isViewed(e);
   return el;
 }
@@ -184,6 +191,10 @@ function syncProgress() {
   const done = entries.filter(isViewed).length;
   $('viewed-count').textContent = `${done}/${entries.length}`;
   $('viewed-ring').setAttribute('stroke-dashoffset', String(1 - done / entries.length));
+  const all = done === entries.length;
+  $('progress').toggleAttribute('data-done', all);
+  $('viewed-done').toggleAttribute('hidden', !all);
+  $('viewed-progress').toggleAttribute('hidden', all);
 }
 
 function syncLayout() {
@@ -310,7 +321,10 @@ view.subscribeToScroll((scrollTop) => {
   frame = requestAnimationFrame(() => {
     const root = $('diffs');
     let id: string | undefined = entries[0]?.id;
-    if (scrollTop >= root.scrollHeight - root.clientHeight - 1) id = entries.at(-1)?.id;
+    if (scrollTop >= root.scrollHeight - root.clientHeight - 1) {
+      const top = current === undefined ? undefined : view.getTopForItem(current);
+      id = top !== undefined && top >= scrollTop - 1 ? current : entries.at(-1)?.id;
+    }
     else for (const e of entries) {
       const top = view.getTopForItem(e.id);
       if (top === undefined || top > scrollTop + 1) break;
