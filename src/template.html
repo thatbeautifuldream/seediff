@@ -35,6 +35,12 @@
           <p id="detail" class="min-w-0 shrink-[4] truncate text-muted-foreground max-lg:hidden"></p>
         </div>
         <p id="stat" class="shrink-0 whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden"></p>
+        <button type="button" id="copy-notes" hidden class="relative flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-muted-foreground inset-ring inset-ring-border hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" title="Copy all notes as Markdown">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-5 shrink-0 sm:size-4"><path d="m15 11-3 3 3 3" /><path d="M16 4h2a2 2 0 0 1 2 2v4" /><path d="M20 14h-8" /><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /><rect x="8" y="2" width="8" height="4" rx="1" /></svg>
+          <span id="copy-notes-label" class="max-sm:sr-only">Copy notes</span>
+          <span id="notes-count" class="rounded-full bg-(--interactive-pressed) px-1.5 text-xs/5 text-foreground tabular-nums"></span>
+          <span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>
+        </button>
         <div id="progress" class="flex shrink-0 items-center gap-2 text-muted-foreground tabular-nums whitespace-nowrap data-done:text-foreground">
           <svg id="viewed-done" hidden viewBox="0 0 16 16" aria-hidden="true" class="size-5 shrink-0 sm:size-4"><circle cx="8" cy="8" r="8" class="fill-added" /><path d="m4.75 8.25 2.25 2.25 4.25-4.75" fill="none" stroke="white" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
           <svg id="viewed-progress" viewBox="0 0 16 16" fill="none" aria-hidden="true" class="size-5 shrink-0 -rotate-90 sm:size-4">

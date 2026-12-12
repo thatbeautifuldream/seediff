@@ -13,6 +13,7 @@ seediff writes one self-contained HTML page to your temp folder and opens it. Th
 - A file tree with a filter, a +/− stat for each file, and sticky file headers
 - Split or unified layout, line wrapping, and hiding whitespace
 - Hidden lines around each change expand, like on GitHub
+- Notes on any line: hover and click +, or tap a line number on a phone. Copy notes puts them all on your clipboard as Markdown, with each file, line, and the code, ready for a commit fixup or an agent
 - A Viewed checkbox for each file. Viewed files collapse and stay viewed until their changes do
 - Lockfiles, generated files, and very large diffs start collapsed
 - Syntax highlighting for 190 languages, in light and dark, following your system until you switch it

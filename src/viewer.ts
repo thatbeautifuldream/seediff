@@ -1,7 +1,9 @@
-import { CodeView, hydratePartialDiff, parsePatchFiles, type CodeViewDiffItem, type FileDiffMetadata } from '@pierre/diffs';
+import { CodeView, hydratePartialDiff, parsePatchFiles, type AnnotationSide, type CodeViewDiffItem, type FileDiffMetadata, type SelectedLineRange } from '@pierre/diffs';
 
 type Data = { patch: string; patchW: string | null; ws: boolean; files: Record<string, [string, string]>; title: string; detail: string; repo: string };
 type Entry = { id: string; full: FileDiffMetadata; diff: FileDiffMetadata; adds: number; dels: number; hash: string; note: string; collapsed: boolean; version: number; header?: HTMLElement };
+type Note = { side: AnnotationSide; start: number; lineNumber: number; text: string };
+type Mark = { index: number };
 type TreeNode = { name: string; path: string; dirs: TreeNode[]; files: Entry[] };
 
 const data = (window as unknown as { __DIFF__: Data }).__DIFF__;
@@ -103,6 +105,7 @@ const icon = (body: string, cls = 'size-4') => `<svg viewBox="0 0 24 24" fill="n
 const CHEVRON = '<path d="m6 9 6 6 6-6"/>';
 const COPY = '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>';
 const CHECK = '<path d="M20 6 9 17l-5-5"/>';
+const MESSAGE = '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>';
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function blocks(e: Entry) {
@@ -165,7 +168,7 @@ function syncHeader(e: Entry) {
 }
 
 const isDark = () => document.documentElement.classList.contains('dark');
-const view = new CodeView<undefined, undefined>(options());
+const view = new CodeView<Mark, undefined>(options());
 function options() {
   return {
     diffStyle: phone.matches ? 'unified' : style,
@@ -186,9 +189,144 @@ function options() {
       }
     },
     renderCustomHeader: (file: { name: string }) => header(byId.get(file.name)!),
+    enableGutterUtility: true,
+    onGutterUtilityClick: (range: SelectedLineRange, ctx: { item: { id: string } }) =>
+      openDraft(ctx.item.id, range.endSide ?? range.side ?? 'additions', Math.min(range.start, range.end), Math.max(range.start, range.end)),
+    onLineNumberClick: (props: { lineNumber: number; annotationSide?: AnnotationSide }, ctx: { item: { id: string } }) => {
+      if (coarse.matches) openDraft(ctx.item.id, props.annotationSide ?? 'additions', props.lineNumber, props.lineNumber);
+    },
+    renderAnnotation: (annotation: { metadata: Mark }, _: unknown, ctx: { item: { id: string } }) => noteElement(ctx.item.id, annotation.metadata.index),
   } as const;
 }
-const item = (e: Entry): CodeViewDiffItem => ({ type: 'diff', id: e.id, fileDiff: e.diff, collapsed: e.collapsed, version: e.version });
+const item = (e: Entry): CodeViewDiffItem<Mark> => ({
+  type: 'diff',
+  id: e.id,
+  fileDiff: e.diff,
+  collapsed: e.collapsed,
+  version: e.version,
+  annotations: [
+    ...(notes[e.id] ?? []).map((n, index) => ({ side: n.side, lineNumber: n.lineNumber, metadata: { index } })),
+    ...(draft?.id === e.id && draft.index === -1 ? [{ side: draft.side, lineNumber: draft.lineNumber, metadata: { index: -1 } }] : []),
+  ],
+});
+
+// Notes
+
+const notesKey = `seediff:notes:${data.repo}`;
+const notes: Record<string, Note[]> = JSON.parse(storage.get(notesKey) ?? '{}');
+const coarse = matchMedia('(pointer: coarse)');
+let draft: (Note & { id: string; index: number }) | undefined;
+const noteEls = new Map<string, HTMLElement>();
+const PENCIL = '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>';
+const TRASH = '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>';
+const GHOST = 'relative rounded-md px-3 py-1.5 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+const ICON_BUTTON = 'relative grid size-8 shrink-0 place-items-center rounded-md text-faint hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+const TAP = '<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>';
+
+function refresh(e: Entry) {
+  e.version++;
+  view.updateItem(item(e));
+}
+
+function openDraft(id: string, side: AnnotationSide, start: number, lineNumber: number, index = -1) {
+  const previous = draft && byId.get(draft.id);
+  if (draft) noteEls.delete(`${draft.id}:${draft.index}`);
+  draft = { id, side, start, lineNumber, index, text: index < 0 ? '' : notes[id][index].text };
+  noteEls.delete(`${id}:${index}`);
+  if (previous && previous.id !== id) refresh(previous);
+  refresh(byId.get(id)!);
+}
+
+function closeDraft(text?: string) {
+  if (!draft) return;
+  const { id, index } = draft;
+  const list = (notes[id] ??= []);
+  if (text !== undefined && text.trim()) {
+    const note: Note = { side: draft.side, start: draft.start, lineNumber: draft.lineNumber, text: text.trim() };
+    if (index < 0) list.push(note);
+    else list[index] = note;
+  } else if (text !== undefined && index >= 0) list.splice(index, 1);
+  if (!list.length) delete notes[id];
+  storage.set(notesKey, JSON.stringify(notes));
+  draft = undefined;
+  view.clearSelectedLines();
+  for (const key of [...noteEls.keys()]) if (key.startsWith(`${id}:`)) noteEls.delete(key);
+  refresh(byId.get(id)!);
+  syncNotes();
+}
+
+function noteElement(id: string, index: number) {
+  const key = `${id}:${index}`;
+  const cached = noteEls.get(key);
+  if (cached) return cached;
+  const el = document.createElement('div');
+  el.className = 'm-2 max-w-3xl rounded-lg bg-background font-sans text-base/6 text-foreground shadow-xs ring-1 ring-(--input) sm:text-sm/5';
+  if (draft?.id === id && draft.index === index) {
+    el.innerHTML = `
+      <textarea rows="3" aria-label="Note" placeholder="Leave a note…" class="block w-full resize-y rounded-t-lg bg-transparent px-3 py-2.5 outline-none placeholder:text-faint"></textarea>
+      <div class="flex items-center justify-end gap-2 border-t border-rule p-2">
+        <span class="mr-auto flex items-center gap-1 pl-1 text-faint pointer-coarse:hidden"><kbd class="kbd" data-mod>⌘</kbd><kbd class="kbd">↵</kbd> to save</span>
+        <button type="button" data-cancel class="${GHOST}">Cancel${TAP}</button>
+        <button type="button" data-save class="relative rounded-md bg-(--added) px-3 py-1.5 font-medium text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--added) dark:bg-[#238636]">${index < 0 ? 'Add note' : 'Update note'}${TAP}</button>
+      </div>`;
+    const textarea = el.querySelector('textarea')!;
+    textarea.value = draft.text;
+    if (!mac) el.querySelector('[data-mod]')!.textContent = 'Ctrl';
+    textarea.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) closeDraft(textarea.value);
+      else if (ev.key === 'Escape') closeDraft();
+    });
+    el.querySelector('[data-cancel]')!.addEventListener('click', () => closeDraft());
+    el.querySelector('[data-save]')!.addEventListener('click', () => closeDraft(textarea.value));
+    requestAnimationFrame(() => textarea.focus({ preventScroll: true }));
+  } else {
+    const note = notes[id][index];
+    el.innerHTML = `<div class="flex items-start gap-2 py-1 pr-1 pl-3"><p class="min-w-0 flex-1 py-1.5 break-words whitespace-pre-wrap"></p><button type="button" data-edit aria-label="Edit note" title="Edit note" class="${ICON_BUTTON}">${icon(PENCIL)}${TAP}</button><button type="button" data-delete aria-label="Delete note" title="Delete note" class="${ICON_BUTTON}">${icon(TRASH)}${TAP}</button></div>`;
+    el.querySelector('p')!.textContent = note.text;
+    el.querySelector('[data-edit]')!.addEventListener('click', () => openDraft(id, note.side, note.start, note.lineNumber, index));
+    el.querySelector('[data-delete]')!.addEventListener('click', () => {
+      draft = { id, index, ...note };
+      closeDraft('');
+    });
+  }
+  noteEls.set(key, el);
+  return el;
+}
+
+function syncNotes() {
+  let total = 0;
+  for (const [id, row] of treeRows) {
+    const count = notes[id]?.length ?? 0;
+    total += count;
+    const badge = row.querySelector<HTMLElement>('[data-notes]')!;
+    badge.hidden = !count;
+    badge.lastChild!.textContent = String(count);
+  }
+  $('copy-notes').hidden = !total;
+  $('notes-count').textContent = String(total);
+}
+
+function notesMarkdown() {
+  const out = [`Review notes on ${data.title} (${data.detail}):`, ''];
+  for (const e of entries)
+    for (const n of notes[e.id] ?? []) {
+      const removed = n.side === 'deletions';
+      const lines = n.start === n.lineNumber ? `${n.lineNumber}` : `${n.start}-${n.lineNumber}`;
+      out.push(`- \`${removed ? (e.full.prevName ?? e.id) : e.id}:${lines}\`${removed ? ' (removed)' : ''}: ${n.text.replace(/\n/g, '\n  ')}`);
+      const source = removed ? e.full.deletionLines : e.full.additionLines;
+      if (!e.full.isPartial) out.push('  ```', ...source.slice(n.start - 1, n.lineNumber).map((l) => `  ${l.replace(/\r?\n$/, '')}`), '  ```');
+    }
+  return out.join('\n');
+}
+
+$('copy-notes').addEventListener('click', () => {
+  void navigator.clipboard.writeText(notesMarkdown()).then(() => {
+    const label = $('copy-notes-label');
+    label.textContent = 'Copied';
+    setTimeout(() => (label.textContent = 'Copy notes'), 1500);
+  });
+});
 
 function setCollapsed(e: Entry, collapsed: boolean) {
   if (e.collapsed === collapsed) return;
@@ -287,7 +425,7 @@ function renderTree(node: TreeNode, depth: number, list: HTMLElement) {
   for (const e of node.files) {
     const [letter, label, color] = STATUS[e.diff.type];
     const li = document.createElement('li');
-    li.innerHTML = `<button type="button" class="${ROW} aria-current:bg-(--interactive-pressed) data-viewed:text-faint" style="--depth:${depth}" title="${esc(e.id)}"><span class="size-4 shrink-0"></span><span class="min-w-0 flex-1 truncate">${esc(e.id.slice(e.id.lastIndexOf('/') + 1))}</span><span class="shrink-0 font-mono text-sm/5 sm:text-xs/5 ${color}" title="${label}"><span aria-hidden="true">${letter}</span><span class="sr-only">${label}</span></span></button>`;
+    li.innerHTML = `<button type="button" class="${ROW} aria-current:bg-(--interactive-pressed) data-viewed:text-faint" style="--depth:${depth}" title="${esc(e.id)}"><span class="size-4 shrink-0"></span><span class="min-w-0 flex-1 truncate">${esc(e.id.slice(e.id.lastIndexOf('/') + 1))}</span><span data-notes hidden class="flex shrink-0 items-center gap-1 text-muted-foreground tabular-nums" title="Notes">${icon(MESSAGE, 'size-3.5')}<span></span></span><span class="shrink-0 font-mono text-sm/5 sm:text-xs/5 ${color}" title="${label}"><span aria-hidden="true">${letter}</span><span class="sr-only">${label}</span></span></button>`;
     const button = li.firstElementChild as HTMLElement;
     button.toggleAttribute('data-viewed', isViewed(e));
     button.addEventListener('click', () => {
@@ -384,7 +522,8 @@ view.subscribeToScroll((scrollTop) => {
 
 const shortcuts = $('shortcuts') as HTMLDialogElement;
 for (const b of document.querySelectorAll('[data-shortcuts]')) b.addEventListener('click', () => shortcuts.showModal());
-if (!/Mac|iPhone|iPad/.test(navigator.platform)) shortcuts.querySelector('[data-mod]')!.textContent = 'Ctrl';
+const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+if (!mac) shortcuts.querySelector('[data-mod]')!.textContent = 'Ctrl';
 
 addEventListener('keydown', (ev) => {
   if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'd') {
@@ -455,6 +594,7 @@ const rank = new Map(order.map((e, i) => [e, i]));
 entries.sort((a, b) => rank.get(a)! - rank.get(b)!);
 renderTree(tree, 0, $('tree'));
 shown = entries;
+syncNotes();
 syncWhitespace();
 setCurrent(entries[0]?.id);
 syncProgress();
