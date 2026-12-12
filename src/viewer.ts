@@ -72,6 +72,7 @@ const narrow = matchMedia('(max-width: 39.99rem)');
 let style: 'split' | 'unified' = (storage.get('seediff:style') as 'split' | 'unified' | null) ?? (innerWidth >= 1280 ? 'split' : 'unified');
 let wrap = storage.get('seediff:wrap') === 'true';
 let current: string | undefined;
+let shown: Entry[] = [];
 
 const totalAdds = entries.reduce((n, e) => n + e.adds, 0);
 const totalDels = entries.reduce((n, e) => n + e.dels, 0);
@@ -320,12 +321,12 @@ view.subscribeToScroll((scrollTop) => {
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(() => {
     const root = $('diffs');
-    let id: string | undefined = entries[0]?.id;
+    let id: string | undefined = shown[0]?.id;
     if (scrollTop >= root.scrollHeight - root.clientHeight - 1) {
       const top = current === undefined ? undefined : view.getTopForItem(current);
-      id = top !== undefined && top >= scrollTop - 1 ? current : entries.at(-1)?.id;
+      id = top !== undefined && top >= scrollTop - 1 ? current : shown.at(-1)?.id;
     }
-    else for (const e of entries) {
+    else for (const e of shown) {
       const top = view.getTopForItem(e.id);
       if (top === undefined || top > scrollTop + 1) break;
       id = e.id;
@@ -346,16 +347,22 @@ addEventListener('keydown', (ev) => {
   }
   if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat && ev.key === 'v') return;
   if ((ev.target as HTMLElement).closest?.('input:not([type=checkbox]), textarea, select, [contenteditable]')) return;
+  if (ev.key === '/' && !shortcuts.open) {
+    ev.preventDefault();
+    if (getComputedStyle(treePanel).display === 'none') treeToggle.click();
+    filter.focus();
+    return;
+  }
   if (ev.key === '?') {
     if (shortcuts.open) shortcuts.close();
     else shortcuts.showModal();
     return;
   }
   if (shortcuts.open) return;
-  const index = entries.findIndex((e) => e.id === current);
+  const index = shown.findIndex((e) => e.id === current);
   if (ev.key === 'j' || ev.key === 'k') {
     const top = current === undefined ? undefined : view.getTopForItem(current);
-    const target = ev.key === 'j' ? entries[index + 1] : top !== undefined && $('diffs').scrollTop > top + 2 ? entries[index] : entries[index - 1];
+    const target = ev.key === 'j' ? shown[index + 1] : top !== undefined && $('diffs').scrollTop > top + 2 ? shown[index] : shown[index - 1];
     if (target) go(target.id);
   } else if (ev.key === 'v' && current) toggleViewed(byId.get(current)!);
   else if (ev.key === 'Escape' && treePanel.hasAttribute('data-open')) closeTree();
@@ -367,6 +374,30 @@ addEventListener('keydown', (ev) => {
   ev.preventDefault();
 });
 
+const filter = $('filter') as HTMLInputElement;
+function applyFilter() {
+  const q = filter.value.trim().toLowerCase();
+  shown = q ? entries.filter((e) => e.id.toLowerCase().includes(q)) : entries;
+  for (const [id, row] of treeRows) row.parentElement!.hidden = !shown.includes(byId.get(id)!);
+  for (const li of [...$('tree').querySelectorAll<HTMLElement>('li:has(> ul)')].reverse()) li.hidden = !li.querySelector(':scope > ul > li:not([hidden])');
+  $('no-match').hidden = !!shown.length;
+  view.setItems(shown.map(item));
+  setCurrent(shown[0]?.id);
+}
+filter.addEventListener('input', applyFilter);
+filter.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && filter.value) {
+    ev.stopPropagation();
+    filter.value = '';
+    applyFilter();
+  } else if (ev.key === 'Escape') filter.blur();
+  else if (ev.key === 'Enter' && shown[0]) {
+    go(shown[0].id);
+    filter.blur();
+    closeTree();
+  }
+});
+
 const tree = buildTree();
 const order: Entry[] = [];
 (function walk(node: TreeNode) {
@@ -376,6 +407,7 @@ const order: Entry[] = [];
 const rank = new Map(order.map((e, i) => [e, i]));
 entries.sort((a, b) => rank.get(a)! - rank.get(b)!);
 renderTree(tree, 0, $('tree'));
+shown = entries;
 setCurrent(entries[0]?.id);
 syncProgress();
 view.setup($('diffs'));
