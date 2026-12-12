@@ -1,6 +1,6 @@
 import { CodeView, parsePatchFiles, type CodeViewDiffItem, type FileDiffMetadata } from '@pierre/diffs';
 
-type Data = { patch: string; title: string; detail: string; repo: string };
+type Data = { patch: string; files: Record<string, [string, string]>; title: string; detail: string; repo: string };
 type Entry = { id: string; diff: FileDiffMetadata; adds: number; dels: number; hash: string; note: string; collapsed: boolean; version: number; header?: HTMLElement };
 type TreeNode = { name: string; path: string; dirs: TreeNode[]; files: Entry[] };
 
@@ -155,11 +155,23 @@ function options() {
     overflow: wrap || narrow.matches ? 'wrap' : 'scroll',
     themeType: isDark() ? 'dark' : 'light',
     preferredHighlighter: 'highlights',
-    hunkSeparators: 'metadata',
-    unsafeCSS: '*, ::before, ::after { corner-shape: squircle !important; } [data-separator=metadata] [data-separator-wrapper] { background-color: transparent; }',
+    hunkSeparators: 'line-info',
+    loadDiffFiles: async (diff: FileDiffMetadata) => {
+      const [old, now] = data.files[diff.name];
+      return { oldFile: { name: diff.prevName ?? diff.name, contents: old }, newFile: { name: diff.name, contents: now } };
+    },
+    unsafeCSS: '*, ::before, ::after { corner-shape: squircle !important; } [data-separator=line-info], [data-separator=line-info] [data-separator-wrapper] { background-color: var(--diffs-bg-separator); }',
     stickyHeaders: true,
     itemMetrics: { diffHeaderHeight: 45 },
     layout: { paddingTop: 12, paddingBottom: 48, gap: 12 },
+    onPostRender: (node: HTMLElement, instance: object) => {
+      const hunks = (instance as { fileDiff?: FileDiffMetadata }).fileDiff?.hunks ?? [];
+      for (const sep of (node.shadowRoot ?? node).querySelectorAll<HTMLElement>('[data-separator=line-info]')) {
+        const hunk = hunks[Number(sep.dataset.expandIndex)];
+        const label = sep.querySelector('[data-unmodified-lines]');
+        if (hunk && label) label.textContent = hunk.hunkSpecs?.trim() ?? label.textContent;
+      }
+    },
     renderCustomHeader: (file: { name: string }) => header(byId.get(file.name)!),
   } as const;
 }

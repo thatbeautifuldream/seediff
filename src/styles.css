@@ -134,7 +134,7 @@
     --diffs-bg-deletion-number-override: color-mix(in srgb, var(--removed) 16%, var(--background));
     --diffs-bg-context-override: var(--background);
     --diffs-bg-context-gutter-override: var(--background);
-    --diffs-bg-separator-override: var(--muted);
+    --diffs-bg-separator-override: color-mix(in srgb, var(--foreground) 4%, var(--background));
     --diffs-bg-hover-override: var(--interactive-hover);
     --diffs-bg-buffer-override: var(--muted);
   }

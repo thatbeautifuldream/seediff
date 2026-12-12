@@ -89,16 +89,41 @@ function untracked() {
     .join('');
 }
 
+// ponytail: files over 1 MB can't expand context; raise the cap if people need it.
+function contents(oldRev: string, index: boolean) {
+  const files: Record<string, [string, string]> = {};
+  const read = (f: () => string) => {
+    try {
+      const text = f();
+      return text.length > 1 << 20 || text.includes('\0') ? undefined : text;
+    } catch {}
+  };
+  const out = git('diff', '--name-status', '-z', '-M', ...(index ? ['--cached'] : []), oldRev).split('\0');
+  for (let i = 0; i < out.length - 1; ) {
+    const status = out[i++];
+    const from = out[i++];
+    const to = status.startsWith('R') ? out[i++] : from;
+    if (!/^[MR]/.test(status)) continue;
+    const old = read(() => git('show', `${oldRev}:${from}`));
+    const now = read(() => (index ? git('show', `:${to}`) : fs.readFileSync(to, 'utf8')));
+    if (old !== undefined && now !== undefined) files[to] = [old, now];
+  }
+  return files;
+}
+
 const branch = tryGit('branch', '--show-current') || tryGit('rev-parse', '--short', 'HEAD');
 let patch: string;
 let title: string;
 let detail: string;
+let files: Record<string, [string, string]>;
 if (args.staged) {
   patch = diff('--cached');
+  files = contents('HEAD', true);
   title = 'Staged changes';
   detail = `on ${branch}`;
 } else if (args.local) {
   patch = diff('HEAD') + untracked();
+  files = contents('HEAD', false);
   title = 'Uncommitted changes';
   detail = `on ${branch}`;
 } else {
@@ -109,6 +134,7 @@ if (args.staged) {
     process.exit(1);
   }
   patch = diff(mergeBase) + untracked();
+  files = contents(mergeBase, false);
   title = branch;
   detail = `compared to ${base!.replace(/^origin\/HEAD$/, tryGit('rev-parse', '--abbrev-ref', 'origin/HEAD') || base)} at ${mergeBase.slice(0, 7)}`;
 }
@@ -128,7 +154,7 @@ const html = fs
       .replace(/url\(["']?fonts\/([^"')]+)["']?\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(here, 'fonts', f)).toString('base64')})`),
   )
   .replace('/*__VIEWER__*/', () => fs.readFileSync(path.join(here, 'viewer.js'), 'utf8').replace(/<\/script/gi, '<\\/script'))
-  .replace('"__DATA__"', () => JSON.stringify({ patch, title, detail, repo: root }).replace(/</g, '\\u003c'));
+  .replace('"__DATA__"', () => JSON.stringify({ patch, files, title, detail, repo: root }).replace(/</g, '\\u003c'));
 
 const out = path.join(os.tmpdir(), 'seediff.html');
 fs.writeFileSync(out, html);
