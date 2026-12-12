@@ -26,9 +26,7 @@
           aria-expanded="false"
           class="relative inline-flex shrink-0 items-center gap-1.5 rounded-md py-1.5 pr-2.5 pl-2 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-(--interactive-pressed) lg:hidden"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="size-5 shrink-0 fill-current">
-            <path d="M3 4h18v2H3V4Zm0 7h12v2H3v-2Zm0 7h18v2H3v-2Z" />
-          </svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-5 shrink-0 sm:size-4"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></svg>
           Files
           <span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>
         </button>
@@ -36,7 +34,7 @@
           <h1 id="title" class="min-w-0 truncate font-medium"></h1>
           <p id="detail" class="min-w-0 shrink-[4] truncate text-muted-foreground max-lg:hidden"></p>
         </div>
-        <p id="stat" class="shrink-0 font-mono text-xs/5 whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden"></p>
+        <p id="stat" class="shrink-0 whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden"></p>
         <div class="flex shrink-0 items-center gap-2 text-muted-foreground tabular-nums whitespace-nowrap">
           <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" class="size-5 shrink-0 -rotate-90 sm:size-4">
             <circle cx="8" cy="8" r="6.5" stroke-width="2" class="stroke-(--interactive-pressed)" />
@@ -48,14 +46,9 @@
           <button type="button" data-style="split" class="relative rounded-md px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground">Split<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
           <button type="button" data-style="unified" class="relative rounded-md px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground">Unified<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
         </div>
-        <button
-          type="button"
-          id="wrap"
-          aria-pressed="false"
-          class="relative shrink-0 rounded-md px-2 py-1 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-(--interactive-pressed) aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground max-sm:hidden"
-        >
-          Wrap
-          <span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>
+        <button type="button" id="wrap" aria-pressed="false" class="relative flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-muted-foreground inset-ring inset-ring-border hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-(--interactive-pressed) aria-pressed:text-foreground max-sm:hidden">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4 shrink-0"><path d="m16 16-3 3 3 3" /><path d="M3 12h14.5a1 1 0 0 1 0 7H13" /><path d="M3 19h6" /><path d="M3 5h18" /></svg>
+          Wrap<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>
         </button>
       </header>
       <div class="relative flex min-h-0 flex-1">

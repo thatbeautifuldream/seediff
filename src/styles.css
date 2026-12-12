@@ -38,7 +38,7 @@
   --faint: color-mix(in srgb, rgb(var(--palette-black-rgb)) 56%, var(--background));
   --added: #1a7f37;
   --removed: #cf222e;
-  --renamed: #9a6700;
+  --modified: #9a6700;
   --muted: rgb(var(--palette-black-rgb) / 4%);
   --interactive-hover: rgb(var(--palette-black-rgb) / 6%);
   --interactive-pressed: rgb(var(--palette-black-rgb) / 10%);
@@ -60,7 +60,7 @@
   --faint: color-mix(in srgb, rgb(var(--palette-white-rgb)) 53%, var(--background));
   --added: #3fb950;
   --removed: #f85149;
-  --renamed: #d29922;
+  --modified: #d29922;
   --muted: rgb(var(--palette-white-rgb) / 6%);
   --interactive-hover: rgb(var(--palette-white-rgb) / 8%);
   --interactive-pressed: rgb(var(--palette-white-rgb) / 12%);
@@ -79,7 +79,7 @@
   --color-faint: var(--faint);
   --color-added: var(--added);
   --color-removed: var(--removed);
-  --color-renamed: var(--renamed);
+  --color-modified: var(--modified);
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-rule: var(--rule);
@@ -136,6 +136,7 @@
     --diffs-bg-context-gutter-override: var(--background);
     --diffs-bg-separator-override: var(--muted);
     --diffs-bg-hover-override: var(--interactive-hover);
+    --diffs-bg-buffer-override: var(--muted);
   }
   *, ::before, ::after {
     corner-shape: squircle !important;

@@ -27,9 +27,9 @@ const LARGE = 1500;
 const STATUS: Record<FileDiffMetadata['type'], [string, string, string]> = {
   new: ['A', 'Added', 'text-added'],
   deleted: ['D', 'Deleted', 'text-removed'],
-  'rename-pure': ['R', 'Renamed', 'text-renamed'],
-  'rename-changed': ['R', 'Renamed', 'text-renamed'],
-  change: ['M', 'Modified', 'text-faint'],
+  'rename-pure': ['R', 'Renamed', 'text-faint'],
+  'rename-changed': ['R', 'Renamed', 'text-faint'],
+  change: ['M', 'Modified', 'text-modified'],
 };
 
 function fnv(text: string) {
@@ -81,10 +81,10 @@ $('title').title = `${data.title} ${data.detail}`;
 $('detail').textContent = data.detail;
 $('stat').innerHTML = `${entries.length} ${entries.length === 1 ? 'file' : 'files'} <span class="text-added">+${totalAdds.toLocaleString()}</span> <span class="text-removed">−${totalDels.toLocaleString()}</span>`;
 
-const icon = (path: string, cls = 'size-4') => `<svg viewBox="0 0 24 24" aria-hidden="true" class="${cls} shrink-0 fill-current"><path d="${path}"/></svg>`;
-const CHEVRON = 'M12 13.17 16.95 8.22l1.41 1.42L12 16 5.64 9.64l1.41-1.42L12 13.17Z';
-const COPY = 'M7 6V3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3v3c0 .55-.45 1-1 1H4a1 1 0 0 1-1-1l.003-14c0-.552.45-1 1.006-1H7Zm-1.998 2L5 20h10V8H5.002ZM9 6h8v10h2V4H9v2Z';
-const CHECK = 'm10 15.17 9.19-9.19 1.42 1.41L10 18l-6.36-6.36 1.41-1.42L10 15.17Z';
+const icon = (body: string, cls = 'size-4') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${cls} shrink-0">${body}</svg>`;
+const CHEVRON = '<path d="m6 9 6 6 6-6"/>';
+const COPY = '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>';
+const CHECK = '<path d="M20 6 9 17l-5-5"/>';
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function blocks(e: Entry) {
@@ -106,9 +106,10 @@ function header(e: Entry) {
     <span class="flex shrink-0 items-center gap-1.5 font-mono text-xs/5 text-muted-foreground tabular-nums max-sm:hidden" title="${e.adds} additions and ${e.dels} deletions"><span class="text-added">+${e.adds}</span><span class="text-removed">−${e.dels}</span><span class="flex gap-px" aria-hidden="true">${blocks(e)}</span></span>`
         : '<span class="size-8 shrink-0"></span>'
     }
-    <span class="path min-w-0 flex-1 truncate font-mono text-sm/5 sm:text-[0.8125rem]/5" title="${esc(renamed ? `${renamed} → ${e.id}` : e.id)}">&lrm;${renamed ? `<span class="text-muted-foreground">${esc(renamed)} → </span>` : ''}${esc(e.id)}&lrm;</span>
+    <span class="path min-w-0 truncate font-mono text-sm/5 sm:text-[0.8125rem]/5" title="${esc(renamed ? `${renamed} → ${e.id}` : e.id)}">&lrm;${renamed ? `<span class="text-muted-foreground">${esc(renamed)} → </span>` : ''}${esc(e.id)}&lrm;</span>
+    <button type="button" data-copy aria-label="Copy file path" title="Copy file path" class="relative -ml-1 grid size-8 shrink-0 place-items-center rounded-md text-faint hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:hidden">${icon(COPY)}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
+    <span class="flex-1"></span>
     ${e.note ? `<span class="shrink-0 text-faint max-sm:hidden">${e.note}</span>` : ''}
-    <button type="button" data-copy aria-label="Copy file path" title="Copy file path" class="relative grid size-8 shrink-0 place-items-center rounded-md text-faint hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:hidden">${icon(COPY)}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
     <label class="relative flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted-foreground inset-ring inset-ring-border has-checked:bg-(--interactive-pressed) has-checked:text-foreground hover:text-foreground">
       <span class="group inline-grid size-5 shrink-0 grid-cols-1 sm:size-4">
         <input type="checkbox" name="viewed" class="col-start-1 row-start-1 appearance-none rounded-sm border border-gray-300 bg-white checked:border-(--added) checked:bg-(--added) indeterminate:border-(--added) indeterminate:bg-(--added) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--added) disabled:border-gray-300 disabled:bg-gray-100 disabled:checked:bg-gray-100 dark:border-white/15 dark:bg-white/5 dark:checked:border-[#238636] dark:checked:bg-[#238636] dark:indeterminate:border-[#238636] dark:indeterminate:bg-[#238636] dark:focus-visible:outline-[#238636] dark:disabled:border-white/5 dark:disabled:bg-white/10 dark:disabled:checked:bg-white/10 forced-colors:appearance-auto" />
@@ -146,7 +147,8 @@ function options() {
     overflow: wrap || narrow.matches ? 'wrap' : 'scroll',
     themeType: isDark() ? 'dark' : 'light',
     preferredHighlighter: 'highlights',
-    unsafeCSS: '*, ::before, ::after { corner-shape: squircle !important; }',
+    hunkSeparators: 'metadata',
+    unsafeCSS: '*, ::before, ::after { corner-shape: squircle !important; } [data-separator=metadata] [data-separator-wrapper] { background-color: transparent; }',
     stickyHeaders: true,
     itemMetrics: { diffHeaderHeight: 45 },
     layout: { paddingTop: 12, paddingBottom: 48, gap: 12 },
