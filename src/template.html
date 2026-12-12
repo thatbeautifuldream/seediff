@@ -50,6 +50,16 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4 shrink-0"><path d="m16 16-3 3 3 3" /><path d="M3 12h14.5a1 1 0 0 1 0 7H13" /><path d="M3 19h6" /><path d="M3 5h18" /></svg>
           Wrap<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>
         </button>
+        <div class="-mr-1 flex shrink-0 items-center">
+          <button type="button" data-shortcuts aria-haspopup="dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts" class="relative grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring hidden pointer-fine:max-lg:grid">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4"><path d="M10 8h.01" /><path d="M12 12h.01" /><path d="M14 8h.01" /><path d="M16 12h.01" /><path d="M18 8h.01" /><path d="M6 8h.01" /><path d="M7 16h10" /><path d="M8 12h.01" /><rect width="20" height="16" x="2" y="4" rx="2" /></svg>
+          </button>
+          <button type="button" id="theme" aria-label="Switch theme" title="Switch theme" class="relative grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-5 sm:size-4 dark:hidden"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="hidden size-5 sm:size-4 dark:block"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>
+            <span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span>
+          </button>
+        </div>
       </header>
       <div class="relative flex min-h-0 flex-1">
         <nav
@@ -60,7 +70,7 @@
           <ul id="tree" role="list" class="min-h-0 flex-1 overflow-auto p-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"></ul>
           <footer class="flex shrink-0 items-center justify-between gap-2 border-t border-rule py-1.5 pr-2 pl-4 text-faint">
             <p class="py-1">by <a href="https://milindmishra.com" target="_blank" rel="noopener" class="font-normal text-muted-foreground underline decoration-(--faint) underline-offset-2 hover:text-foreground hover:decoration-current focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">milind</a> · <a href="https://github.com/thatbeautifuldream/seediff" target="_blank" rel="noopener" class="font-normal text-muted-foreground underline decoration-(--faint) underline-offset-2 hover:text-foreground hover:decoration-current focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">source</a></p>
-            <button type="button" id="shortcuts-toggle" aria-haspopup="dialog" class="flex shrink-0 items-center gap-2 rounded-md px-2 py-1 hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:hidden">Shortcuts <kbd class="kbd">?</kbd></button>
+            <button type="button" data-shortcuts aria-haspopup="dialog" class="flex shrink-0 items-center gap-2 rounded-md px-2 py-1 hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:hidden">Shortcuts <kbd class="kbd">?</kbd></button>
           </footer>
         </nav>
         <main id="diffs" aria-label="Diff" class="diff-view min-w-0 flex-1 overflow-auto px-3 outline-none [scrollbar-gutter:stable] [scrollbar-width:thin] sm:px-4"></main>

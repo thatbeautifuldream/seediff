@@ -297,6 +297,11 @@ function setTheme(dark: boolean) {
   view.setOptions(options());
   view.render(true);
 }
+function toggleTheme() {
+  storage.set('seediff:theme', isDark() ? 'light' : 'dark');
+  setTheme(!isDark());
+}
+$('theme').addEventListener('click', toggleTheme);
 narrow.addEventListener('change', syncLayout);
 
 let frame = 0;
@@ -316,14 +321,13 @@ view.subscribeToScroll((scrollTop) => {
 });
 
 const shortcuts = $('shortcuts') as HTMLDialogElement;
-$('shortcuts-toggle').addEventListener('click', () => shortcuts.showModal());
+for (const b of document.querySelectorAll('[data-shortcuts]')) b.addEventListener('click', () => shortcuts.showModal());
 if (!/Mac|iPhone|iPad/.test(navigator.platform)) shortcuts.querySelector('[data-mod]')!.textContent = 'Ctrl';
 
 addEventListener('keydown', (ev) => {
   if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'd') {
     ev.preventDefault();
-    storage.set('seediff:theme', isDark() ? 'light' : 'dark');
-    setTheme(!isDark());
+    toggleTheme();
     return;
   }
   if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat && ev.key === 'v') return;
