@@ -2,6 +2,28 @@
 
 All notable changes to seediff. Run the latest with `npx seediff@latest`.
 
+## [0.0.3](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.3) · 2026-12-12
+
+### Added
+
+- Expand hidden lines around each change, like on GitHub. Hunk separators show the `@@` header with the function name.
+- Notes on any line: hover and click +, or tap a line number on a phone. Copy notes copies them all as Markdown with each file, line, and the code.
+- Hide whitespace, in a new settings popover with the layout and wrapping. `-w` starts the page with whitespace hidden.
+- Filter the file tree and the diff list with `/`.
+- A list of the branch's commits, including uncommitted changes.
+- Load diff on files that start collapsed, Alt-click a chevron to collapse or expand every file, and a check when every file is viewed.
+- A theme button in the header, and a shortcuts button where the file tree is hidden.
+
+### Changed
+
+- Lucide icons, GitHub's colours for modified and renamed files, and the copy button next to the path.
+- Long file names in the tree keep their ending visible, and mode changes show the old and new mode.
+
+### Fixed
+
+- Clicking a file near the end of the tree made the last file current, so `v` marked the wrong file.
+- Per-file counts over 999 now have thousands separators.
+
 ## [0.0.2](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.2) · 2026-12-11
 
 ### Added
