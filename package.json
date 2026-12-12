@@ -1,6 +1,6 @@
 {
   "name": "seediff",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "See your branch as a GitHub-style diff before you push",
   "repository": {
     "type": "git",
