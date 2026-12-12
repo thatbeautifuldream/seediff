@@ -10,7 +10,7 @@ npx seediff
 
 seediff writes one self-contained HTML page to your temp folder and opens it. The page works offline and needs no server.
 
-- A file tree with a filter, a +/− stat for each file, and sticky file headers
+- A file tree with a filter, a +/− stat for each file, sticky file headers, and the list of commits on the branch
 - Split or unified layout, line wrapping, and hiding whitespace
 - Hidden lines around each change expand, like on GitHub
 - Notes on any line: hover and click +, or tap a line number on a phone. Copy notes puts them all on your clipboard as Markdown, with each file, line, and the code, ready for a commit fixup or an agent

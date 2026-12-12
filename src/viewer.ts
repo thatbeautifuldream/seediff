@@ -1,6 +1,6 @@
 import { CodeView, hydratePartialDiff, parsePatchFiles, type AnnotationSide, type CodeViewDiffItem, type FileDiffMetadata, type SelectedLineRange } from '@pierre/diffs';
 
-type Data = { patch: string; patchW: string | null; ws: boolean; files: Record<string, [string, string]>; title: string; detail: string; repo: string };
+type Data = { commits: string[][]; patch: string; patchW: string | null; ws: boolean; files: Record<string, [string, string]>; title: string; detail: string; repo: string };
 type Entry = { id: string; full: FileDiffMetadata; diff: FileDiffMetadata; adds: number; dels: number; hash: string; note: string; collapsed: boolean; version: number; header?: HTMLElement };
 type Note = { side: AnnotationSide; start: number; lineNumber: number; text: string };
 type Mark = { index: number };
@@ -107,6 +107,18 @@ const COPY = '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M
 const CHECK = '<path d="M20 6 9 17l-5-5"/>';
 const MESSAGE = '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>';
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+if (data.commits.length) {
+  const real = data.commits.filter(([hash]) => hash).length;
+  $('commits-count').textContent = real ? `${real} ${real === 1 ? 'commit' : 'commits'}` : 'Uncommitted';
+  $('commits-toggle').hidden = false;
+  $('commit-list').innerHTML = data.commits
+    .map(
+      ([hash, subject, author, when]) =>
+        `<li class="flex items-center gap-3 px-2 py-2.5 sm:py-2"><div class="min-w-0 flex-1"><p class="truncate ${hash ? '' : 'text-muted-foreground'}" title="${esc(subject)}">${esc(subject)}</p>${hash ? `<p class="truncate text-faint">${esc(author)} · ${esc(when)}</p>` : ''}</div>${hash ? `<code class="shrink-0 font-mono text-xs/5 text-muted-foreground">${hash}</code>` : ''}</li>`,
+    )
+    .join('');
+}
 
 function blocks(e: Entry) {
   const total = e.adds + e.dels;

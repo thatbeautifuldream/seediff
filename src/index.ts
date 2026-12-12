@@ -117,6 +117,7 @@ let patchW: string;
 let title: string;
 let detail: string;
 let files: Record<string, [string, string]>;
+let commits: string[][] = [];
 if (args.staged) {
   patch = diff('--cached');
   patchW = diff('-w', '--cached');
@@ -141,6 +142,11 @@ if (args.staged) {
   patch = diff(mergeBase) + extra;
   patchW = diff('-w', mergeBase) + extra;
   files = contents(mergeBase, false);
+  commits = tryGit('log', '--format=%h%x00%s%x00%an%x00%ar', `${mergeBase}..HEAD`)
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => l.split('\0'));
+  if (tryGit('status', '--porcelain')) commits.unshift(['', 'Uncommitted changes', '', '']);
   title = branch;
   detail = `compared to ${base!.replace(/^origin\/HEAD$/, tryGit('rev-parse', '--abbrev-ref', 'origin/HEAD') || base)} at ${mergeBase.slice(0, 7)}`;
 }
@@ -158,7 +164,7 @@ const html = fs
       .replace(/url\(["']?fonts\/([^"')]+)["']?\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(here, 'fonts', f)).toString('base64')})`),
   )
   .replace('/*__VIEWER__*/', () => fs.readFileSync(path.join(here, 'viewer.js'), 'utf8').replace(/<\/script/gi, '<\\/script'))
-  .replace('"__DATA__"', () => JSON.stringify({ patch, patchW: patchW === patch ? null : patchW, ws: !!args.w, files, title, detail, repo: root }).replace(/</g, '\\u003c'));
+  .replace('"__DATA__"', () => JSON.stringify({ patch, patchW: patchW === patch ? null : patchW, ws: !!args.w, files, commits, title, detail, repo: root }).replace(/</g, '\\u003c'));
 
 const out = path.join(os.tmpdir(), 'seediff.html');
 fs.writeFileSync(out, html);
