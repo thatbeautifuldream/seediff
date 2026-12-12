@@ -10,8 +10,9 @@ npx seediff
 
 seediff writes one self-contained HTML page to your temp folder and opens it. The page works offline and needs no server.
 
-- A file tree, a +/− stat for each file, and sticky file headers
-- Split or unified layout, and line wrapping
+- A file tree with a filter, a +/− stat for each file, and sticky file headers
+- Split or unified layout, line wrapping, and hiding whitespace
+- Hidden lines around each change expand, like on GitHub
 - A Viewed checkbox for each file. Viewed files collapse and stay viewed until their changes do
 - Lockfiles, generated files, and very large diffs start collapsed
 - Syntax highlighting for 190 languages, in light and dark, following your system until you switch it
@@ -24,7 +25,7 @@ seediff            # the branch, plus uncommitted and untracked files, vs where 
 seediff <base>     # vs another branch or commit, such as `seediff develop` or `seediff HEAD~3`
 seediff --local    # only uncommitted changes, untracked files included
 seediff --staged   # only staged changes
-seediff -w         # ignore whitespace changes
+seediff -w         # start with whitespace changes hidden
 seediff --no-open  # write the page without opening it
 ```
 

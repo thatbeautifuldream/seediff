@@ -17,7 +17,7 @@ the branch was cut from origin/HEAD, origin/main, origin/master, main or master.
 Options:
   --local        Only uncommitted changes (working tree vs HEAD)
   --staged       Only staged changes
-  -w             Ignore whitespace changes
+  -w             Start with whitespace changes hidden
   --no-open      Write the page but don't open it
   -v, --version  Print the version
   -h, --help     Print this help`;
@@ -58,7 +58,7 @@ const tryGit = (...a: string[]) => {
     return '';
   }
 };
-const diff = (...a: string[]) => git('diff', '--no-color', '--no-ext-diff', '-M', '--src-prefix=a/', '--dst-prefix=b/', ...(args.w ? ['-w'] : []), ...a);
+const diff = (...a: string[]) => git('diff', '--no-color', '--no-ext-diff', '-M', '--src-prefix=a/', '--dst-prefix=b/', ...a);
 
 if (tryGit('rev-parse', '--is-inside-work-tree') !== 'true') {
   console.error('seediff: not inside a git repository');
@@ -103,7 +103,7 @@ function contents(oldRev: string, index: boolean) {
     const status = out[i++];
     const from = out[i++];
     const to = status.startsWith('R') ? out[i++] : from;
-    if (!/^[MR]/.test(status)) continue;
+    if (!/^[MR]/.test(status) || status === 'R100') continue;
     const old = read(() => git('show', `${oldRev}:${from}`));
     const now = read(() => (index ? git('show', `:${to}`) : fs.readFileSync(to, 'utf8')));
     if (old !== undefined && now !== undefined) files[to] = [old, now];
@@ -113,16 +113,20 @@ function contents(oldRev: string, index: boolean) {
 
 const branch = tryGit('branch', '--show-current') || tryGit('rev-parse', '--short', 'HEAD');
 let patch: string;
+let patchW: string;
 let title: string;
 let detail: string;
 let files: Record<string, [string, string]>;
 if (args.staged) {
   patch = diff('--cached');
+  patchW = diff('-w', '--cached');
   files = contents('HEAD', true);
   title = 'Staged changes';
   detail = `on ${branch}`;
 } else if (args.local) {
-  patch = diff('HEAD') + untracked();
+  const extra = untracked();
+  patch = diff('HEAD') + extra;
+  patchW = diff('-w', 'HEAD') + extra;
   files = contents('HEAD', false);
   title = 'Uncommitted changes';
   detail = `on ${branch}`;
@@ -133,13 +137,13 @@ if (args.staged) {
     console.error(`seediff: couldn't find a base branch${base ? ` for ${base}` : ''}. Pass one, like \`seediff main\`.`);
     process.exit(1);
   }
-  patch = diff(mergeBase) + untracked();
+  const extra = untracked();
+  patch = diff(mergeBase) + extra;
+  patchW = diff('-w', mergeBase) + extra;
   files = contents(mergeBase, false);
   title = branch;
   detail = `compared to ${base!.replace(/^origin\/HEAD$/, tryGit('rev-parse', '--abbrev-ref', 'origin/HEAD') || base)} at ${mergeBase.slice(0, 7)}`;
 }
-
-if (args.w) detail += ', ignoring whitespace';
 
 if (!patch.trim()) {
   console.log('seediff: no changes');
@@ -154,7 +158,7 @@ const html = fs
       .replace(/url\(["']?fonts\/([^"')]+)["']?\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(here, 'fonts', f)).toString('base64')})`),
   )
   .replace('/*__VIEWER__*/', () => fs.readFileSync(path.join(here, 'viewer.js'), 'utf8').replace(/<\/script/gi, '<\\/script'))
-  .replace('"__DATA__"', () => JSON.stringify({ patch, files, title, detail, repo: root }).replace(/</g, '\\u003c'));
+  .replace('"__DATA__"', () => JSON.stringify({ patch, patchW: patchW === patch ? null : patchW, ws: !!args.w, files, title, detail, repo: root }).replace(/</g, '\\u003c'));
 
 const out = path.join(os.tmpdir(), 'seediff.html');
 fs.writeFileSync(out, html);

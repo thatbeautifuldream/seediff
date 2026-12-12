@@ -1,7 +1,7 @@
-import { CodeView, parsePatchFiles, type CodeViewDiffItem, type FileDiffMetadata } from '@pierre/diffs';
+import { CodeView, hydratePartialDiff, parsePatchFiles, type CodeViewDiffItem, type FileDiffMetadata } from '@pierre/diffs';
 
-type Data = { patch: string; files: Record<string, [string, string]>; title: string; detail: string; repo: string };
-type Entry = { id: string; diff: FileDiffMetadata; adds: number; dels: number; hash: string; note: string; collapsed: boolean; version: number; header?: HTMLElement };
+type Data = { patch: string; patchW: string | null; ws: boolean; files: Record<string, [string, string]>; title: string; detail: string; repo: string };
+type Entry = { id: string; full: FileDiffMetadata; diff: FileDiffMetadata; adds: number; dels: number; hash: string; note: string; collapsed: boolean; version: number; header?: HTMLElement };
 type TreeNode = { name: string; path: string; dirs: TreeNode[]; files: Entry[] };
 
 const data = (window as unknown as { __DIFF__: Data }).__DIFF__;
@@ -43,15 +43,16 @@ const viewed: Record<string, string> = JSON.parse(storage.get(viewedKey) ?? '{}'
 const isViewed = (e: Entry) => viewed[e.id] === e.hash;
 
 const binary = new Set([...data.patch.matchAll(/^Binary files (?:a\/(.+?)|\/dev\/null) and (?:b\/(.+)|\/dev\/null) differ$/gm)].map((m) => m[2] ?? m[1]));
-const entries: Entry[] = parsePatchFiles(data.patch)
-  .flatMap((p) => p.files)
-  .map((diff) => {
-    const adds = diff.hunks.reduce((n, h) => n + h.additionLines, 0);
-    const dels = diff.hunks.reduce((n, h) => n + h.deletionLines, 0);
-    const note = diff.hunks.length
+function summarize(e: Entry, whitespaceOnly = false) {
+  const diff = e.diff;
+  e.adds = diff.hunks.reduce((n, h) => n + h.additionLines, 0);
+  e.dels = diff.hunks.reduce((n, h) => n + h.deletionLines, 0);
+  e.note = whitespaceOnly
+    ? 'Whitespace-only changes'
+    : diff.hunks.length
       ? GENERATED.test(diff.name)
         ? 'Generated'
-        : adds + dels > LARGE
+        : e.adds + e.dels > LARGE
           ? 'Large diff'
           : ''
       : binary.has(diff.name)
@@ -61,8 +62,20 @@ const entries: Entry[] = parsePatchFiles(data.patch)
           : diff.type === 'new' || diff.type === 'deleted'
             ? 'Empty file'
             : 'Mode changed';
-    const entry: Entry = { id: diff.name, diff, adds, dels, note, collapsed: false, version: 0, hash: fnv(`${diff.prevName}\0${diff.name}\0${diff.additionLines.join('\n')}\0${diff.deletionLines.join('\n')}`) };
-    entry.collapsed = isViewed(entry) || (!!note && !!diff.hunks.length);
+  e.collapsed = isViewed(e) || (!!e.note && !!diff.hunks.length);
+}
+
+function hydrate(diff: FileDiffMetadata) {
+  const files = data.files[diff.name];
+  return files ? hydratePartialDiff('clone', diff, { oldFile: { name: diff.prevName ?? diff.name, contents: files[0] }, newFile: { name: diff.name, contents: files[1] } }) : diff;
+}
+
+const entries: Entry[] = parsePatchFiles(data.patch)
+  .flatMap((p) => p.files)
+  .map((diff) => {
+    const full = hydrate(diff);
+    const entry: Entry = { id: diff.name, full, diff: full, adds: 0, dels: 0, note: '', collapsed: false, version: 0, hash: fnv(`${diff.prevName}\0${diff.name}\0${diff.additionLines.join('\n')}\0${diff.deletionLines.join('\n')}`) };
+    summarize(entry);
     return entry;
   });
 const byId = new Map(entries.map((e) => [e.id, e]));
@@ -71,16 +84,20 @@ const phone = matchMedia('(max-width: 47.99rem)');
 const narrow = matchMedia('(max-width: 39.99rem)');
 let style: 'split' | 'unified' = (storage.get('seediff:style') as 'split' | 'unified' | null) ?? (innerWidth >= 1280 ? 'split' : 'unified');
 let wrap = storage.get('seediff:wrap') === 'true';
+let ws = data.ws || storage.get('seediff:ws') === 'true';
+let wsDiffs: Map<string, FileDiffMetadata> | undefined;
 let current: string | undefined;
 let shown: Entry[] = [];
 
-const totalAdds = entries.reduce((n, e) => n + e.adds, 0);
-const totalDels = entries.reduce((n, e) => n + e.dels, 0);
 document.title = `${data.title} · seediff`;
 $('title').textContent = data.title;
 $('title').title = `${data.title} ${data.detail}`;
 $('detail').textContent = data.detail;
-$('stat').innerHTML = `${entries.length} ${entries.length === 1 ? 'file' : 'files'} <span class="text-added">+${totalAdds.toLocaleString()}</span> <span class="text-removed">−${totalDels.toLocaleString()}</span>`;
+function syncStat() {
+  const adds = entries.reduce((n, e) => n + e.adds, 0);
+  const dels = entries.reduce((n, e) => n + e.dels, 0);
+  $('stat').innerHTML = `${entries.length} ${entries.length === 1 ? 'file' : 'files'} <span class="text-added">+${adds.toLocaleString()}</span> <span class="text-removed">−${dels.toLocaleString()}</span>`;
+}
 
 const icon = (body: string, cls = 'size-4') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${cls} shrink-0">${body}</svg>`;
 const CHEVRON = '<path d="m6 9 6 6 6-6"/>';
@@ -156,10 +173,6 @@ function options() {
     themeType: isDark() ? 'dark' : 'light',
     preferredHighlighter: 'highlights',
     hunkSeparators: 'line-info',
-    loadDiffFiles: async (diff: FileDiffMetadata) => {
-      const [old, now] = data.files[diff.name];
-      return { oldFile: { name: diff.prevName ?? diff.name, contents: old }, newFile: { name: diff.name, contents: now } };
-    },
     unsafeCSS: '*, ::before, ::after { corner-shape: squircle !important; } [data-separator=line-info], [data-separator=line-info] [data-separator-wrapper] { background-color: var(--diffs-bg-separator); }',
     stickyHeaders: true,
     itemMetrics: { diffHeaderHeight: 45 },
@@ -210,9 +223,25 @@ function syncProgress() {
   $('viewed-progress').toggleAttribute('hidden', all);
 }
 
+function syncWhitespace() {
+  ($('ws') as HTMLInputElement).checked = ws;
+  if (ws) wsDiffs ??= new Map(data.patchW ? parsePatchFiles(data.patchW).flatMap((p) => p.files).map((d) => [d.name, hydrate(d)]) : entries.map((e) => [e.id, e.full]));
+  for (const e of entries) {
+    const next = ws ? wsDiffs!.get(e.id) : e.full;
+    const whitespaceOnly = !next && !!e.full.hunks.length;
+    const diff = next ?? { ...e.full, hunks: [], splitLineCount: 0, unifiedLineCount: 0 };
+    if (diff === e.diff) continue;
+    e.diff = diff;
+    summarize(e, whitespaceOnly);
+    e.header = undefined;
+    e.version++;
+  }
+  syncStat();
+}
+
 function syncLayout() {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-style]')) button.setAttribute('aria-pressed', String(button.dataset.style === style));
-  $('wrap').setAttribute('aria-pressed', String(wrap));
+  ($('wrap') as HTMLInputElement).checked = wrap;
   view.setOptions(options());
   view.render(true);
 }
@@ -306,10 +335,16 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-style]'
     storage.set('seediff:style', style);
     syncLayout();
   });
-$('wrap').addEventListener('click', () => {
-  wrap = !wrap;
+$('wrap').addEventListener('change', () => {
+  wrap = ($('wrap') as HTMLInputElement).checked;
   storage.set('seediff:wrap', String(wrap));
   syncLayout();
+});
+$('ws').addEventListener('change', () => {
+  ws = ($('ws') as HTMLInputElement).checked;
+  storage.set('seediff:ws', String(ws));
+  syncWhitespace();
+  view.setItems(shown.map(item));
 });
 phone.addEventListener('change', syncLayout);
 const system = matchMedia('(prefers-color-scheme: dark)');
@@ -420,6 +455,7 @@ const rank = new Map(order.map((e, i) => [e, i]));
 entries.sort((a, b) => rank.get(a)! - rank.get(b)!);
 renderTree(tree, 0, $('tree'));
 shown = entries;
+syncWhitespace();
 setCurrent(entries[0]?.id);
 syncProgress();
 view.setup($('diffs'));
