@@ -2,6 +2,12 @@
 
 All notable changes to seediff. Run the latest with `npx seediff@latest`.
 
+## [0.0.4](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.4) · 2026-12-14
+
+### Added
+
+- seediff is also a GitHub CLI extension. Install it with `gh extension install thatbeautifuldream/gh-seediff` and run `gh seediff`.
+
 ## [0.0.3](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.3) · 2026-12-12
 
 ### Added
