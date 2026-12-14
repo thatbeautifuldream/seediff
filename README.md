@@ -39,6 +39,17 @@ seediff --no-open  # write the page without opening it
 
 With no base, seediff compares against the merge base with `origin/HEAD`, `origin/main`, `origin/master`, `main`, or `master`, whichever it finds first.
 
+### GitHub CLI
+
+seediff is also a [GitHub CLI](https://cli.github.com/) extension, [gh-seediff](https://github.com/thatbeautifuldream/gh-seediff):
+
+```sh
+gh extension install thatbeautifuldream/gh-seediff
+gh seediff         # takes the same arguments as seediff
+```
+
+It runs the latest seediff from npm, so it stays up to date on its own.
+
 ### Keyboard
 
 | Key | Action |
