@@ -483,12 +483,17 @@ const treePanel = $('tree-panel');
 const treeToggle = $('tree-toggle');
 function closeTree() {
   treePanel.removeAttribute('data-open');
-  treeToggle.setAttribute('aria-expanded', 'false');
+  syncTreeToggle();
 }
+const wide = matchMedia('(min-width: 64rem)');
+const syncTreeToggle = () => treeToggle.setAttribute('aria-expanded', String(wide.matches ? !treePanel.hasAttribute('data-closed') : treePanel.hasAttribute('data-open')));
+treePanel.toggleAttribute('data-closed', storage.get('seediff:tree') === 'closed');
+syncTreeToggle();
+wide.addEventListener('change', syncTreeToggle);
 treeToggle.addEventListener('click', () => {
-  const open = !treePanel.hasAttribute('data-open');
-  treePanel.toggleAttribute('data-open', open);
-  treeToggle.setAttribute('aria-expanded', String(open));
+  if (wide.matches) storage.set('seediff:tree', treePanel.toggleAttribute('data-closed') ? 'closed' : 'open');
+  else treePanel.toggleAttribute('data-open');
+  syncTreeToggle();
 });
 
 // Wiring
@@ -549,12 +554,17 @@ view.subscribeToScroll((scrollTop) => {
 const shortcuts = $('shortcuts') as HTMLDialogElement;
 for (const b of document.querySelectorAll('[data-shortcuts]')) b.addEventListener('click', () => shortcuts.showModal());
 const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-if (!mac) shortcuts.querySelector('[data-mod]')!.textContent = 'Ctrl';
+if (!mac) for (const k of shortcuts.querySelectorAll('[data-mod]')) k.textContent = 'Ctrl';
 
 addEventListener('keydown', (ev) => {
   if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'd') {
     ev.preventDefault();
     toggleTheme();
+    return;
+  }
+  if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'b') {
+    ev.preventDefault();
+    treeToggle.click();
     return;
   }
   if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat && ev.key === 'v') return;
