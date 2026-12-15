@@ -369,6 +369,12 @@ function toggleViewed(e: Entry) {
   if (e.header) syncHeader(e);
   syncProgress();
   treeRows.get(e.id)?.toggleAttribute('data-viewed', now);
+  if (now && hideViewed) {
+    const i = shown.indexOf(e);
+    const next = shown[i + 1] ?? shown[i - 1];
+    applyFilter();
+    if (next) go(next.id);
+  }
 }
 
 function syncProgress() {
@@ -597,9 +603,17 @@ addEventListener('keydown', (ev) => {
 });
 
 const filter = $('filter') as HTMLInputElement;
+const extOf = (id: string) => {
+  const name = id.slice(id.lastIndexOf('/') + 1);
+  const i = name.lastIndexOf('.');
+  return i > 0 ? name.slice(i).toLowerCase() : '';
+};
+const hiddenExts = new Set<string>();
+let hideViewed = storage.get('seediff:hide-viewed') === 'true';
 function applyFilter() {
   const q = filter.value.trim().toLowerCase();
-  shown = q ? entries.filter((e) => e.id.toLowerCase().includes(q)) : entries;
+  shown = entries.filter((e) => (!q || e.id.toLowerCase().includes(q)) && !hiddenExts.has(extOf(e.id)) && !(hideViewed && isViewed(e)));
+  $('filters-toggle').toggleAttribute('data-active', hiddenExts.size > 0 || hideViewed);
   for (const [id, row] of treeRows) row.parentElement!.hidden = !shown.includes(byId.get(id)!);
   for (const li of [...$('tree').querySelectorAll<HTMLElement>('li:has(> ul)')].reverse()) li.hidden = !li.querySelector(':scope > ul > li:not([hidden])');
   $('no-match').hidden = !!shown.length;
@@ -620,6 +634,29 @@ filter.addEventListener('keydown', (ev) => {
   }
 });
 
+const exts = new Map<string, number>();
+for (const e of entries) exts.set(extOf(e.id), (exts.get(extOf(e.id)) ?? 0) + 1);
+for (const [ext, count] of [...exts].sort(([a], [b]) => (!a ? 1 : !b ? -1 : a.localeCompare(b)))) {
+  const row = ($('ext-row') as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLElement;
+  row.querySelector('[data-name]')!.textContent = ext || 'No extension';
+  row.querySelector('[data-count]')!.textContent = String(count);
+  const input = row.querySelector('input')!;
+  input.checked = true;
+  input.addEventListener('change', () => {
+    if (input.checked) hiddenExts.delete(ext);
+    else hiddenExts.add(ext);
+    applyFilter();
+  });
+  $('ext-list').append(row);
+}
+const showViewed = $('show-viewed') as HTMLInputElement;
+showViewed.checked = !hideViewed;
+showViewed.addEventListener('change', () => {
+  hideViewed = !showViewed.checked;
+  storage.set('seediff:hide-viewed', String(hideViewed));
+  applyFilter();
+});
+
 const tree = buildTree();
 const order: Entry[] = [];
 (function walk(node: TreeNode) {
@@ -635,5 +672,5 @@ syncWhitespace();
 setCurrent(entries[0]?.id);
 syncProgress();
 view.setup($('diffs'));
-view.setItems(entries.map(item));
+applyFilter();
 syncLayout();
