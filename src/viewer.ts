@@ -1,7 +1,7 @@
 import { CodeView, hydratePartialDiff, parsePatchFiles, type AnnotationSide, type CodeViewDiffItem, type FileDiffMetadata, type SelectedLineRange } from '@pierre/diffs';
 
 type Data = { commits: string[][]; patch: string; patchW: string | null; ws: boolean; files: Record<string, [string, string]>; title: string; detail: string; repo: string };
-type Entry = { id: string; full: FileDiffMetadata; diff: FileDiffMetadata; adds: number; dels: number; hash: string; note: string; collapsed: boolean; version: number; header?: HTMLElement };
+type Entry = { id: string; patch: string; full: FileDiffMetadata; diff: FileDiffMetadata; adds: number; dels: number; hash: string; note: string; collapsed: boolean; version: number; header?: HTMLElement };
 type Note = { side: AnnotationSide; start: number; lineNumber: number; text: string };
 type Mark = { index: number };
 type TreeNode = { name: string; path: string; dirs: TreeNode[]; files: Entry[] };
@@ -72,11 +72,12 @@ function hydrate(diff: FileDiffMetadata) {
   return files ? hydratePartialDiff('clone', diff, { oldFile: { name: diff.prevName ?? diff.name, contents: files[0] }, newFile: { name: diff.name, contents: files[1] } }) : diff;
 }
 
+const chunks = data.patch.split(/^(?=diff --git )/m).filter((c) => c.startsWith('diff --git '));
 const entries: Entry[] = parsePatchFiles(data.patch)
   .flatMap((p) => p.files)
-  .map((diff) => {
+  .map((diff, i) => {
     const full = hydrate(diff);
-    const entry: Entry = { id: diff.name, full, diff: full, adds: 0, dels: 0, note: '', collapsed: false, version: 0, hash: fnv(`${diff.prevName}\0${diff.name}\0${diff.additionLines.join('\n')}\0${diff.deletionLines.join('\n')}`) };
+    const entry: Entry = { id: diff.name, patch: chunks[i] ?? '', full, diff: full, adds: 0, dels: 0, note: '', collapsed: false, version: 0, hash: fnv(`${diff.prevName}\0${diff.name}\0${diff.additionLines.join('\n')}\0${diff.deletionLines.join('\n')}`) };
     summarize(entry);
     return entry;
   });
@@ -106,6 +107,7 @@ const CHEVRON = '<path d="m6 9 6 6 6-6"/>';
 const COPY = '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>';
 const CHECK = '<path d="M20 6 9 17l-5-5"/>';
 const MESSAGE = '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>';
+const SPARKLES = '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>';
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 if (data.commits.length) {
@@ -144,6 +146,7 @@ function header(e: Entry) {
     <span class="flex-1"></span>
     ${e.note ? `<span class="shrink-0 text-faint max-sm:hidden">${e.note}</span>` : ''}
     ${e.note && e.diff.hunks.length ? '<button type="button" data-load class="relative shrink-0 rounded-md px-2 py-1 text-foreground hover:bg-(--interactive-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">Load diff<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>' : ''}
+    <button type="button" data-ask aria-label="Copy a prompt to ask about this diff" title="Ask about this diff (copies a prompt)" class="relative grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground inset-ring inset-ring-border hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">${icon(SPARKLES)}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
     <label class="relative flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted-foreground inset-ring inset-ring-border has-checked:bg-(--interactive-pressed) has-checked:text-foreground hover:text-foreground">
       <span class="group inline-grid size-5 shrink-0 grid-cols-1 sm:size-4">
         <input type="checkbox" name="viewed" class="col-start-1 row-start-1 appearance-none rounded-sm border border-gray-300 bg-white checked:border-(--added) checked:bg-(--added) indeterminate:border-(--added) indeterminate:bg-(--added) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--added) disabled:border-gray-300 disabled:bg-gray-100 disabled:checked:bg-gray-100 dark:border-white/15 dark:bg-white/5 dark:checked:border-[#238636] dark:checked:bg-[#238636] dark:indeterminate:border-[#238636] dark:indeterminate:bg-[#238636] dark:focus-visible:outline-[#238636] dark:disabled:border-white/5 dark:disabled:bg-white/10 dark:disabled:checked:bg-white/10 forced-colors:appearance-auto" />
@@ -156,13 +159,13 @@ function header(e: Entry) {
   });
   el.querySelector('[data-load]')?.addEventListener('click', () => setCollapsed(e, false));
   el.querySelector('input')!.addEventListener('change', () => toggleViewed(e));
-  el.querySelector('[data-copy]')?.addEventListener('click', (ev) => {
-    const button = ev.currentTarget as HTMLElement;
-    void navigator.clipboard.writeText(e.id).then(() => {
+  const copy = (button: HTMLElement, text: string, body: string) =>
+    void navigator.clipboard.writeText(text).then(() => {
       button.querySelector('svg')!.outerHTML = icon(CHECK);
-      setTimeout(() => (button.querySelector('svg')!.outerHTML = icon(COPY)), 1500);
+      setTimeout(() => (button.querySelector('svg')!.outerHTML = icon(body)), 1500);
     });
-  });
+  el.querySelector('[data-copy]')?.addEventListener('click', (ev) => copy(ev.currentTarget as HTMLElement, e.id, COPY));
+  el.querySelector('[data-ask]')!.addEventListener('click', (ev) => copy(ev.currentTarget as HTMLElement, askPrompt(e), SPARKLES));
   e.header = el;
   return syncHeader(e);
 }
@@ -320,7 +323,7 @@ function syncNotes() {
 }
 
 function notesMarkdown() {
-  const out = [`Review notes on ${data.title} (${data.detail}):`, ''];
+  const out = [`Review notes on ${data.title} (${data.detail}). Address each note: answer questions, and fix the code where a change is needed.`, ''];
   for (const e of entries)
     for (const n of notes[e.id] ?? []) {
       const removed = n.side === 'deletions';
@@ -330,6 +333,11 @@ function notesMarkdown() {
       if (!e.full.isPartial) out.push('  ```', ...source.slice(n.start - 1, n.lineNumber).map((l) => `  ${l.replace(/\r?\n$/, '')}`), '  ```');
     }
   return out.join('\n');
+}
+
+function askPrompt(e: Entry) {
+  const fence = '`'.repeat(Math.max(3, ...[...e.patch.matchAll(/`{3,}/g)].map((m) => m[0].length + 1)));
+  return `I'm reviewing the changes to \`${e.id}\` in ${data.title} (${data.detail}). Explain what changed and why, and point out any bugs, risks, or edge cases.\n\n${fence}diff\n${e.patch.trimEnd()}\n${fence}\n`;
 }
 
 $('copy-notes').addEventListener('click', () => {
