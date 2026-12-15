@@ -2,6 +2,22 @@
 
 All notable changes to seediff. Run the latest with `npx seediff@latest`.
 
+## [0.0.5](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.5) · 2026-12-15
+
+### Added
+
+- Ask about this diff: a button on each file copies a prompt with the file's diff, ready to paste into an AI assistant or coding agent.
+- Hide or show the file tree on wide screens with the sidebar button or `⌘B` (`Ctrl+B`). The choice is remembered.
+
+### Changed
+
+- Copy notes starts with an instruction to address each note, so the copied text works as a prompt for a coding agent.
+- The file tree button is icon-only.
+
+### Fixed
+
+- The branch name and comparison in the header now line up with the buttons beside them.
+
 ## [0.0.4](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.4) · 2026-12-14
 
 ### Added
