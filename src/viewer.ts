@@ -107,7 +107,7 @@ const CHEVRON = '<path d="m6 9 6 6 6-6"/>';
 const COPY = '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>';
 const CHECK = '<path d="M20 6 9 17l-5-5"/>';
 const MESSAGE = '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>';
-const SPARKLES = '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>';
+const ASK = '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/>';
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 if (data.commits.length) {
@@ -129,6 +129,32 @@ function blocks(e: Entry) {
   return Array.from({ length: 5 }, (_, i) => `<span class="size-2 rounded-[2px] ${i < added ? 'bg-added' : i < added + removed ? 'bg-removed' : 'bg-(--interactive-pressed)'}"></span>`).join('');
 }
 
+const askTooltip = $('ask-tooltip');
+let tooltipButton: HTMLButtonElement | undefined;
+
+function showAskTooltip(button: HTMLButtonElement) {
+  tooltipButton = button;
+  askTooltip.showPopover();
+  const { height, width } = askTooltip.getBoundingClientRect();
+  const { right, top, bottom } = button.getBoundingClientRect();
+  askTooltip.style.left = `${Math.max(8, right - width)}px`;
+  askTooltip.style.top = `${bottom + height + 8 <= innerHeight ? bottom : top - height}px`;
+}
+
+function hideAskTooltip() {
+  askTooltip.hidePopover();
+  tooltipButton = undefined;
+}
+
+askTooltip.addEventListener('pointerleave', (event) => {
+  if (event.relatedTarget !== tooltipButton && !tooltipButton?.matches(':focus-visible')) hideAskTooltip();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && tooltipButton) hideAskTooltip();
+});
+window.addEventListener('resize', hideAskTooltip);
+$('diffs').addEventListener('scroll', hideAskTooltip, { passive: true });
+
 function header(e: Entry) {
   if (e.header) return syncHeader(e);
   const el = document.createElement('div');
@@ -146,7 +172,7 @@ function header(e: Entry) {
     <span class="flex-1"></span>
     ${e.note ? `<span class="shrink-0 text-faint max-sm:hidden">${e.note}</span>` : ''}
     ${e.note && e.diff.hunks.length ? '<button type="button" data-load class="relative shrink-0 rounded-md px-2 py-1 text-foreground hover:bg-(--interactive-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">Load diff<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>' : ''}
-    <button type="button" data-ask aria-label="Copy a prompt to ask about this diff" title="Ask about this diff (copies a prompt)" class="relative grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground inset-ring inset-ring-border hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">${icon(SPARKLES)}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
+    <button type="button" data-ask aria-label="Copy AI prompt" aria-describedby="ask-tooltip" class="relative grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground inset-ring inset-ring-border hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">${icon(ASK)}<span class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true"></span></button>
     <label class="relative flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted-foreground inset-ring inset-ring-border has-checked:bg-(--interactive-pressed) has-checked:text-foreground hover:text-foreground">
       <span class="group inline-grid size-5 shrink-0 grid-cols-1 sm:size-4">
         <input type="checkbox" name="viewed" class="col-start-1 row-start-1 appearance-none rounded-sm border border-gray-300 bg-white checked:border-(--added) checked:bg-(--added) indeterminate:border-(--added) indeterminate:bg-(--added) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--added) disabled:border-gray-300 disabled:bg-gray-100 disabled:checked:bg-gray-100 dark:border-white/15 dark:bg-white/5 dark:checked:border-[#238636] dark:checked:bg-[#238636] dark:indeterminate:border-[#238636] dark:indeterminate:bg-[#238636] dark:focus-visible:outline-[#238636] dark:disabled:border-white/5 dark:disabled:bg-white/10 dark:disabled:checked:bg-white/10 forced-colors:appearance-auto" />
@@ -165,7 +191,20 @@ function header(e: Entry) {
       setTimeout(() => (button.querySelector('svg')!.outerHTML = icon(body)), 1500);
     });
   el.querySelector('[data-copy]')?.addEventListener('click', (ev) => copy(ev.currentTarget as HTMLElement, e.id, COPY));
-  el.querySelector('[data-ask]')!.addEventListener('click', (ev) => copy(ev.currentTarget as HTMLElement, askPrompt(e), SPARKLES));
+  const ask = el.querySelector<HTMLButtonElement>('[data-ask]')!;
+  ask.addEventListener('click', () => copy(ask, askPrompt(e), ASK));
+  ask.addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'touch') showAskTooltip(ask);
+  });
+  ask.addEventListener('focus', () => {
+    if (ask.matches(':focus-visible')) showAskTooltip(ask);
+  });
+  ask.addEventListener('pointerleave', (event) => {
+    if (event.relatedTarget !== askTooltip && !ask.matches(':focus-visible')) hideAskTooltip();
+  });
+  ask.addEventListener('blur', () => {
+    if (!ask.matches(':hover') && !askTooltip.matches(':hover')) hideAskTooltip();
+  });
   e.header = el;
   return syncHeader(e);
 }

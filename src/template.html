@@ -98,6 +98,9 @@
         <main id="diffs" aria-label="Diff" class="diff-view min-w-0 flex-1 overflow-auto px-3 outline-none [scrollbar-gutter:stable] [scrollbar-width:thin] sm:px-4"></main>
       </div>
     </div>
+    <div id="ask-tooltip" role="tooltip" popover="manual" class="fixed inset-auto m-0 w-56 max-w-[calc(100vw-1rem)] rounded-md bg-background px-2.5 py-2 text-xs/4 text-foreground shadow-md ring-1 ring-input dark:bg-(--header-bg)">
+      Copies a prompt with this file’s diff to your clipboard. Paste it into an AI assistant to ask about the changes.
+    </div>
     <div id="settings" popover class="fixed inset-auto top-14 right-3 m-0 w-[min(100vw-1.5rem,17rem)] rounded-xl bg-background p-1.5 text-foreground ring-1 ring-black/10 shadow-xl dark:bg-(--header-bg) dark:shadow-none dark:ring-white/10">
       <div class="flex items-center justify-between gap-4 px-2 py-1 max-md:hidden">
         <span>Layout</span>
