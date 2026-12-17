@@ -2,6 +2,17 @@
 
 All notable changes to seediff. Run the latest with `npx seediff@latest`.
 
+## [0.0.6](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.6) · 2026-12-17
+
+### Added
+
+- Since last run: after you run seediff again, switch to Since last run to see only what changed since the previous run, such as a coding agent's fixes for your notes.
+- A filter menu next to the file search hides files by extension, with a count for each, and can hide viewed files. Marking a file as viewed then moves on to the next one.
+
+### Changed
+
+- The ask about this diff button has a new icon and a tooltip that explains what it copies.
+
 ## [0.0.5](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.5) · 2026-12-15
 
 ### Added
