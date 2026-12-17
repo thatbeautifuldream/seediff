@@ -90,7 +90,7 @@ function untracked() {
 }
 
 // ponytail: files over 1 MB can't expand context; raise the cap if people need it.
-function contents(oldRev: string, index: boolean) {
+function contents(oldRev: string, index: boolean, newRev?: string) {
   const files: Record<string, [string, string]> = {};
   const read = (f: () => string) => {
     try {
@@ -98,14 +98,14 @@ function contents(oldRev: string, index: boolean) {
       return text.length > 1 << 20 || text.includes('\0') ? undefined : text;
     } catch {}
   };
-  const out = git('diff', '--name-status', '-z', '-M', ...(index ? ['--cached'] : []), oldRev).split('\0');
+  const out = git('diff', '--name-status', '-z', '-M', ...(index ? ['--cached'] : []), oldRev, ...(newRev ? [newRev] : [])).split('\0');
   for (let i = 0; i < out.length - 1; ) {
     const status = out[i++];
     const from = out[i++];
     const to = status.startsWith('R') ? out[i++] : from;
     if (!/^[MR]/.test(status) || status === 'R100') continue;
     const old = read(() => git('show', `${oldRev}:${from}`));
-    const now = read(() => (index ? git('show', `:${to}`) : fs.readFileSync(to, 'utf8')));
+    const now = read(() => (newRev ? git('show', `${newRev}:${to}`) : index ? git('show', `:${to}`) : fs.readFileSync(to, 'utf8')));
     if (old !== undefined && now !== undefined) files[to] = [old, now];
   }
   return files;
@@ -156,6 +156,44 @@ if (!patch.trim()) {
   process.exit(0);
 }
 
+// ponytail: snapshots are unreferenced git trees, so `git gc` can prune them after about two weeks; the since view then disappears until the next two runs.
+function snapshot() {
+  if (args.staged) return tryGit('write-tree');
+  const index = path.join(os.tmpdir(), `seediff-index-${process.pid}`);
+  try {
+    fs.copyFileSync(git('rev-parse', '--git-path', 'index').trim(), index);
+  } catch {}
+  try {
+    const env = { ...process.env, GIT_INDEX_FILE: index };
+    execFileSync('git', ['add', '-A'], { env, stdio: 'ignore' });
+    return execFileSync('git', ['write-tree'], { env, encoding: 'utf8' }).trim();
+  } catch {
+    return '';
+  } finally {
+    fs.rmSync(index, { force: true });
+  }
+}
+
+let since: { patch: string; patchW: string | null; files: Record<string, [string, string]>; time: number } | null = null;
+const tree = snapshot();
+if (tree) {
+  const runsFile = path.resolve(git('rev-parse', '--git-path', 'seediff-runs.json').trim());
+  let runs: Record<string, { current: [string, number]; previous?: [string, number] }> = {};
+  try {
+    runs = JSON.parse(fs.readFileSync(runsFile, 'utf8'));
+  } catch {}
+  const key = `${branch}${args.staged ? ' --staged' : ''}`;
+  const last = runs[key];
+  if (last?.current[0] !== tree) runs[key] = { current: [tree, Date.now()], previous: last?.current };
+  fs.writeFileSync(runsFile, JSON.stringify(runs));
+  const previous = runs[key].previous;
+  if (previous && tryGit('cat-file', '-t', previous[0]) === 'tree') {
+    const p = diff(previous[0], tree);
+    const pW = diff('-w', previous[0], tree);
+    if (p.trim()) since = { patch: p, patchW: pW === p ? null : pW, files: contents(previous[0], false, tree), time: previous[1] };
+  }
+}
+
 const html = fs
   .readFileSync(path.join(here, 'template.html'), 'utf8')
   .replace('/*__CSS__*/', () =>
@@ -164,7 +202,7 @@ const html = fs
       .replace(/url\(["']?fonts\/([^"')]+)["']?\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(here, 'fonts', f)).toString('base64')})`),
   )
   .replace('/*__VIEWER__*/', () => fs.readFileSync(path.join(here, 'viewer.js'), 'utf8').replace(/<\/script/gi, '<\\/script'))
-  .replace('"__DATA__"', () => JSON.stringify({ patch, patchW: patchW === patch ? null : patchW, ws: !!args.w, files, commits, title, detail, repo: root }).replace(/</g, '\\u003c'));
+  .replace('"__DATA__"', () => JSON.stringify({ patch, patchW: patchW === patch ? null : patchW, ws: !!args.w, files, commits, title, detail, repo: root, since }).replace(/</g, '\\u003c'));
 
 const out = path.join(os.tmpdir(), 'seediff.html');
 fs.writeFileSync(out, html);

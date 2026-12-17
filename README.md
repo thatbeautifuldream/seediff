@@ -23,6 +23,7 @@ seediff writes one self-contained HTML page to your temp folder and opens it. Th
 - Notes on any line: hover and click +, or tap a line number on a phone. Copy notes puts them all on your clipboard as Markdown, with each file, line, and the code, ready for a commit fixup or an agent
 - A Viewed checkbox for each file. Viewed files collapse and stay viewed until their changes do
 - Lockfiles, generated files, and very large diffs start collapsed
+- Since last run shows only what changed since the previous time you ran seediff, so you can review an agent's follow-up fixes on their own
 - Syntax highlighting for 190 languages, in light and dark, following your system until you switch it
 - Smooth with hundreds of files, because only the visible lines are rendered
 

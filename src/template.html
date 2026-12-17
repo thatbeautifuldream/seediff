@@ -33,6 +33,10 @@
         </button>
         <div class="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
           <h1 id="title" class="min-w-0 truncate font-medium sm:max-w-[32ch]"></h1>
+          <div id="runs" role="group" aria-label="Changes to show" hidden class="flex shrink-0 self-start rounded-lg p-0.5 inset-ring inset-ring-border max-sm:mt-1 sm:self-auto">
+            <a href="#" class="relative rounded-md px-2 py-0.5 whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-current:bg-(--interactive-pressed) aria-current:text-foreground">All changes</a>
+            <a href="#since" class="relative rounded-md px-2 py-0.5 whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-current:bg-(--interactive-pressed) aria-current:text-foreground">Since last run</a>
+          </div>
           <p id="detail" class="min-w-0 shrink-[4] truncate text-muted-foreground max-xl:hidden"></p>
           <button type="button" id="commits-toggle" popovertarget="commits" hidden class="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-(--interactive-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:hidden">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-4 shrink-0"><circle cx="12" cy="12" r="3" /><line x1="3" x2="9" y1="12" y2="12" /><line x1="15" x2="21" y1="12" y2="12" /></svg>

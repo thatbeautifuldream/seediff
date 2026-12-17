@@ -1,6 +1,6 @@
 import { CodeView, hydratePartialDiff, parsePatchFiles, type AnnotationSide, type CodeViewDiffItem, type FileDiffMetadata, type SelectedLineRange } from '@pierre/diffs';
 
-type Data = { commits: string[][]; patch: string; patchW: string | null; ws: boolean; files: Record<string, [string, string]>; title: string; detail: string; repo: string };
+type Data = { commits: string[][]; patch: string; patchW: string | null; ws: boolean; files: Record<string, [string, string]>; title: string; detail: string; repo: string; since: { patch: string; patchW: string | null; files: Record<string, [string, string]>; time: number } | null };
 type Entry = { id: string; patch: string; full: FileDiffMetadata; diff: FileDiffMetadata; adds: number; dels: number; hash: string; note: string; collapsed: boolean; version: number; header?: HTMLElement };
 type Note = { side: AnnotationSide; start: number; lineNumber: number; text: string };
 type Mark = { index: number };
@@ -8,6 +8,16 @@ type TreeNode = { name: string; path: string; dirs: TreeNode[]; files: Entry[] }
 
 const data = (window as unknown as { __DIFF__: Data }).__DIFF__;
 const $ = (id: string) => document.getElementById(id)!;
+const sinceMode = !!data.since && location.hash === '#since';
+if (data.since) {
+  const at = new Date(data.since.time);
+  const label = at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : at.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  $('runs').hidden = false;
+  $('runs').title = `Since the run at ${label}`;
+  for (const a of $('runs').querySelectorAll('a')) if ((a.hash === '#since') === sinceMode) a.setAttribute('aria-current', 'true');
+  if (sinceMode) Object.assign(data, data.since, { detail: `since the run at ${label}` });
+}
+addEventListener('hashchange', () => location.reload());
 const storage = {
   get: (key: string) => {
     try {
