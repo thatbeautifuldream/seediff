@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>seediff · See your branch as a diff before you push</title>
+    <meta name="description" content="One command turns the changes on your branch into a GitHub-style diff page. Leave notes, mark files viewed, and see what changed since your last run." />
+    <meta property="og:title" content="seediff" />
+    <meta property="og:description" content="See your branch as a GitHub-style diff before you push." />
+    <meta property="og:image" content="https://cdn.jsdelivr.net/gh/thatbeautifuldream/seediff@main/.github/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/seediff@0.0.7/dist/fonts/allo-variable-friendly.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      try {
+        const saved = localStorage.getItem('seediff-site:theme');
+        if ((saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark') document.documentElement.classList.add('dark');
+      } catch {}
+    </script>
+    <style>
+      @font-face {
+        font-family: Allo;
+        src: url('https://cdn.jsdelivr.net/npm/seediff@0.0.7/dist/fonts/allo-variable-friendly.woff2') format('woff2');
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Paper Mono';
+        src: url('https://cdn.jsdelivr.net/npm/seediff@0.0.7/dist/fonts/PaperMono-Variable.woff2') format('woff2');
+        font-weight: 100 800;
+        font-display: swap;
+      }
+
+      :root {
+        --palette-near-black: #111;
+        --palette-warm-white: #fdfdfc;
+        --palette-soft-yellow: #fef991;
+        --background: var(--palette-warm-white);
+        --foreground: var(--palette-near-black);
+        --muted-foreground: color-mix(in srgb, #000 65%, var(--background));
+        --faint: color-mix(in srgb, #000 56%, var(--background));
+        --added: #1a7f37;
+        --removed: #cf222e;
+        --muted: rgb(0 0 0 / 4%);
+        --interactive-hover: rgb(0 0 0 / 6%);
+        --interactive-pressed: rgb(0 0 0 / 10%);
+        --border: rgb(0 0 0 / 7%);
+        --rule: var(--border);
+        --input: rgb(0 0 0 / 16%);
+        --ring: var(--foreground);
+        --font-sans: Allo, ui-sans-serif, system-ui, sans-serif;
+        --font-mono: 'Paper Mono', 'SF Mono', SFMono-Regular, Consolas, Menlo, monospace;
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        color-scheme: light;
+      }
+      :root.dark {
+        --background: var(--palette-near-black);
+        --foreground: var(--palette-warm-white);
+        --muted-foreground: color-mix(in srgb, #fff 65%, var(--background));
+        --faint: color-mix(in srgb, #fff 53%, var(--background));
+        --added: #3fb950;
+        --removed: #f85149;
+        --muted: rgb(255 255 255 / 6%);
+        --interactive-hover: rgb(255 255 255 / 8%);
+        --interactive-pressed: rgb(255 255 255 / 12%);
+        --border: rgb(255 255 255 / 10%);
+        --input: rgb(255 255 255 / 18%);
+        color-scheme: dark;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+        corner-shape: squircle !important;
+      }
+      ::selection {
+        background: var(--palette-soft-yellow);
+        color: var(--palette-near-black);
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--foreground);
+        font: 460 16px/24px var(--font-sans);
+        letter-spacing: -0.09px;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1, h2, h3, p, ul, ol, pre, figure, dl, dd {
+        margin: 0;
+      }
+      a {
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-color: var(--faint);
+        text-underline-offset: 2px;
+      }
+      a:hover {
+        text-decoration-color: currentColor;
+      }
+      :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      code, pre, kbd {
+        font-family: var(--font-mono);
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+
+      .page {
+        width: 100%;
+        max-width: calc(582px + 48px);
+        margin: 0 auto;
+        padding: 32px 24px max(48px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 48px;
+      }
+
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 48px;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .wordmark {
+        font-weight: 500;
+        text-decoration: none;
+      }
+      .top nav {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .icon-button {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        flex-shrink: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--faint);
+        text-decoration: none;
+        transition: transform 160ms var(--ease-out);
+      }
+      .icon-button:active {
+        background: var(--interactive-pressed);
+        transform: scale(0.97);
+      }
+      @media (any-pointer: coarse), (width < 640px) {
+        .icon-button {
+          width: 48px;
+          height: 48px;
+        }
+        .command .copy {
+          height: 48px;
+        }
+      }
+      .icon {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        fill: currentColor;
+      }
+      .theme-dark, :root.dark .theme-light {
+        display: none;
+      }
+      :root.dark .theme-dark {
+        display: block;
+      }
+
+      .hero {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .hero h1 {
+        font-size: clamp(24px, 7.2vw, 30px);
+        line-height: 1.35;
+        font-weight: 500;
+        letter-spacing: -0.4px;
+        text-wrap: balance;
+      }
+      .lede {
+        color: var(--muted-foreground);
+        line-height: 28px;
+        text-wrap: pretty;
+      }
+
+      .install {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .command {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 4px 4px 4px 16px;
+        border-radius: 12px;
+        background: var(--muted);
+        box-shadow: inset 0 0 0 1px var(--border);
+      }
+      .command code {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        font-size: 14px;
+      }
+      .command code::before {
+        content: '$ ';
+        color: var(--faint);
+      }
+      .install {
+        container-type: inline-size;
+      }
+      @container (width < 560px) {
+        .command:has(#gh-cmd) {
+          flex-direction: column;
+          align-items: stretch;
+          padding: 12px 12px 4px;
+        }
+        #gh-cmd {
+          flex: none;
+        }
+        #gh-cmd + .copy {
+          align-self: flex-end;
+        }
+      }
+      .copy {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 40px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted-foreground);
+        transition: transform 160ms var(--ease-out);
+      }
+      .copy:active {
+        background: var(--interactive-pressed);
+        transform: scale(0.97);
+      }
+      .copy .glyphs {
+        display: grid;
+      }
+      .copy .glyphs > * {
+        grid-area: 1 / 1;
+        transition: opacity 200ms ease, filter 200ms ease, transform 200ms var(--ease-out);
+      }
+      .copy .done {
+        opacity: 0;
+        filter: blur(2px);
+        transform: scale(0.8);
+        color: var(--added);
+      }
+      .copy[data-copied] .done {
+        opacity: 1;
+        filter: none;
+        transform: none;
+      }
+      .copy[data-copied] .idle {
+        opacity: 0;
+        filter: blur(2px);
+        transform: scale(0.8);
+      }
+      .copy-label {
+        font-variant-numeric: tabular-nums;
+        min-width: 7ch;
+        text-align: left;
+      }
+      .install p {
+        color: var(--faint);
+      }
+
+      .demo {
+        width: min(100vw - 32px, 960px);
+        margin-inline: calc((100% - min(100vw - 32px, 960px)) / 2);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .frame {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--muted);
+        box-shadow: 0 0 0 1px var(--border), 0 16px 40px -24px rgb(0 0 0 / 35%);
+      }
+      :root.dark .frame {
+        box-shadow: 0 0 0 1px var(--border);
+      }
+      .frame video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top left;
+      }
+      .demo figcaption {
+        color: var(--faint);
+        text-align: center;
+      }
+      .only-dark, :root.dark .only-light {
+        display: none;
+      }
+      :root.dark .only-dark {
+        display: block;
+      }
+
+      section {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      section h2 {
+        font: inherit;
+        font-weight: 500;
+      }
+      .rule {
+        height: 1px;
+        border: 0;
+        margin: 0;
+        background: var(--rule);
+      }
+
+      .features {
+        list-style: none;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .features li {
+        display: grid;
+        grid-template-columns: 20px 1fr;
+        column-gap: 12px;
+      }
+      .features .icon {
+        margin-top: 2px;
+        color: var(--faint);
+      }
+      .features h3 {
+        font: inherit;
+        font-weight: 560;
+      }
+      .features p {
+        grid-column: 2;
+        color: var(--muted-foreground);
+        text-wrap: pretty;
+      }
+      .features code, .lede code, .faq code {
+        font-size: 0.9em;
+        padding: 1px 5px;
+        border-radius: 6px;
+        background: var(--muted);
+        box-shadow: inset 0 0 0 1px var(--border);
+      }
+
+      .usage {
+        position: relative;
+        border-radius: 12px;
+        background: var(--muted);
+        box-shadow: inset 0 0 0 1px var(--border);
+      }
+      .usage pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        padding: 16px;
+        font-size: 13px;
+        line-height: 22px;
+      }
+      .usage .c {
+        color: var(--faint);
+      }
+
+      @media (width < 560px) {
+        .usage pre {
+          white-space: normal;
+        }
+        .usage .c {
+          display: block;
+          margin-bottom: 12px;
+        }
+        .usage .c:last-child {
+          margin-bottom: 0;
+        }
+      }
+
+      .keys {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0;
+      }
+      .keys dt, .keys dd {
+        padding: 8px 0;
+        border-top: 1px solid var(--rule);
+      }
+      .keys dt {
+        color: var(--muted-foreground);
+      }
+      .keys dd {
+        display: flex;
+        gap: 4px;
+        justify-content: flex-end;
+      }
+      kbd {
+        display: inline-grid;
+        place-items: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 5px 2px;
+        border-radius: 5px;
+        font: 500 11px/1 var(--font-sans);
+        color: var(--foreground);
+        background: linear-gradient(#fff, #f4f4f2);
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 11%), inset 0 -2px 0 rgb(0 0 0 / 9%), inset 0 1px 0 #fff, 0 1px 1px rgb(0 0 0 / 6%);
+      }
+      :root.dark kbd {
+        background: linear-gradient(#333, #2a2a2a);
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 70%), inset 0 -2px 0 rgb(0 0 0 / 35%), inset 0 1px 0 rgb(255 255 255 / 12%), 0 1px 2px rgb(0 0 0 / 50%);
+      }
+
+      .faq {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .faq p {
+        color: var(--muted-foreground);
+        text-wrap: pretty;
+      }
+      .faq h3 {
+        font: inherit;
+        font-weight: 560;
+      }
+
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+        color: var(--faint);
+      }
+      footer a {
+        color: var(--muted-foreground);
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .icon-button:hover, .copy:hover {
+          background: var(--interactive-hover);
+          color: var(--foreground);
+        }
+        .icon-button:active, .copy:active {
+          background: var(--interactive-pressed);
+        }
+      }
+
+      @media (min-width: 640px) {
+        body {
+          font-size: 14px;
+          line-height: 20px;
+        }
+        .page {
+          max-width: calc(582px + 32px);
+          padding: 80px 16px 64px;
+        }
+        .icon {
+          width: 16px;
+          height: 16px;
+        }
+        .features .icon {
+          margin-top: 2px;
+        }
+        .features li {
+          grid-template-columns: 16px 1fr;
+        }
+        .hero h1 {
+          font-size: 36px;
+        }
+        .lede {
+          line-height: 24px;
+        }
+        .copy {
+          height: 32px;
+        }
+        .command {
+          min-height: 40px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .copy .glyphs > *, .icon-button, .copy {
+          transition-property: opacity;
+        }
+        .copy .done, .copy[data-copied] .idle {
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-copy" viewBox="0 0 24 24"><path d="M7 6V3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3v3c0 .55-.45 1-1 1H4a1 1 0 0 1-1-1l.003-14c0-.55.445-1 1.004-1H7Zm-1.997 2L5 20h10V8H5.003ZM9 6h8v10h2V4H9v2Z" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m10 15.17 9.193-9.191 1.414 1.414L10 17.999l-6.364-6.364 1.414-1.414L10 15.17Z" /></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path d="M12.001 2c-5.525 0-10 4.475-10 10a9.994 9.994 0 0 0 6.838 9.488c.5.087.687-.213.687-.476 0-.237-.013-1.024-.013-1.862-2.512.463-3.162-.612-3.362-1.175-.113-.288-.6-1.175-1.025-1.413-.35-.187-.85-.65-.013-.662.788-.013 1.35.725 1.538 1.025.9 1.512 2.338 1.087 2.912.825.088-.65.35-1.087.638-1.337-2.225-.25-4.55-1.113-4.55-4.938 0-1.088.387-1.987 1.025-2.688-.1-.25-.45-1.275.1-2.65 0 0 .837-.262 2.75 1.026a9.28 9.28 0 0 1 2.5-.338c.85 0 1.7.112 2.5.337 1.912-1.3 2.75-1.024 2.75-1.024.55 1.375.2 2.4.1 2.65.637.7 1.025 1.587 1.025 2.687 0 3.838-2.337 4.688-4.562 4.938.362.312.675.912.675 1.85 0 1.337-.013 2.412-.013 2.75 0 .262.188.574.688.474A10.016 10.016 0 0 0 22 12c0-5.525-4.475-10-10-10Z" /></symbol>
+      <symbol id="i-npm" viewBox="0 0 24 24"><path d="M20 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h8V7h5v14h3a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1Z" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12Zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM11 1h2v3h-2V1Zm0 19h2v3h-2v-3ZM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93ZM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121Zm2.121-14.85 1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121ZM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121ZM23 11v2h-3v-2h3ZM4 11v2H1v-2h3Z" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7Zm-6 5a8 8 0 0 0 15.062 3.762A9 9 0 0 1 8.238 4.938 7.999 7.999 0 0 0 4 12Z" /></symbol>
+      <symbol id="i-file-list" viewBox="0 0 24 24"><path d="M20 22H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1Zm-1-2V4H5v16h14ZM8 7h8v2H8V7Zm0 4h8v2H8v-2Zm0 4h8v2H8v-2Z" /></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M6.455 19 2 22.5V4a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6.455ZM4 18.385 5.763 17H20V5H4v13.385ZM11 10h2v2h-2v-2Zm-4 0h2v2H7v-2Zm8 0h2v2h-2v-2Z" /></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24"><path d="M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12h2a8 8 0 1 0 1.385-4.5H8v2H2v-6h2V6a9.985 9.985 0 0 1 8-4Zm1 5v4.585l3.243 3.243-1.415 1.415L11 12.413V7h2Z" /></symbol>
+      <symbol id="i-checkbox" viewBox="0 0 24 24"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm1 2v14h14V5H5Zm6.003 11L6.76 11.757l1.414-1.414 2.829 2.829 5.656-5.657 1.415 1.414L11.003 16Z" /></symbol>
+      <symbol id="i-speed" viewBox="0 0 24 24"><path d="M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2Zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm3.833 3.337a.596.596 0 0 1 .763.067.59.59 0 0 1 .063.76c-2.18 3.046-3.38 4.678-3.598 4.897a1.5 1.5 0 0 1-2.122-2.122c.374-.373 2.005-1.574 4.894-3.602ZM17.5 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm-11 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm2.318-3.596a1 1 0 1 1-1.414 1.414 1 1 0 0 1 1.414-1.414ZM12 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z" /></symbol>
+      <symbol id="i-remote" viewBox="0 0 24 24"><path d="M4 16h16V5H4v11Zm9 2v2h4v2H7v-2h4v-2H2.992A.998.998 0 0 1 2 16.993V4.007C2 3.451 2.455 3 2.992 3h18.016c.548 0 .992.449.992 1.007v12.986c0 .556-.455 1.007-.992 1.007H13Z" /></symbol>
+    </svg>
+
+    <div class="page">
+      <header class="top">
+        <a class="wordmark" href="./">seediff</a>
+        <nav aria-label="Links">
+          <a class="icon-button" href="https://github.com/thatbeautifuldream/seediff" aria-label="seediff on GitHub" title="GitHub"><svg class="icon"><use href="#i-github" /></svg></a>
+          <a class="icon-button" href="https://www.npmjs.com/package/seediff" aria-label="seediff on npm" title="npm"><svg class="icon"><use href="#i-npm" /></svg></a>
+          <button type="button" class="icon-button" id="theme" aria-label="Switch theme" title="Switch theme">
+            <svg class="icon theme-light"><use href="#i-moon" /></svg>
+            <svg class="icon theme-dark"><use href="#i-sun" /></svg>
+          </button>
+        </nav>
+      </header>
+
+      <main class="stack">
+        <div class="hero">
+          <h1>See your branch as a GitHub-style diff before you push</h1>
+          <p class="lede">One command turns every change on your branch, uncommitted and untracked files included, into a single page you can review, annotate, and hand back to your coding agent. It works offline and needs no server.</p>
+          <div class="install">
+            <div class="command">
+              <code id="cmd">npx seediff</code>
+              <button type="button" class="copy" data-copy="npx seediff" aria-describedby="cmd">
+                <span class="glyphs" aria-hidden="true"><svg class="icon idle"><use href="#i-copy" /></svg><svg class="icon done"><use href="#i-check" /></svg></span>
+                <span class="copy-label">Copy</span>
+              </button>
+            </div>
+            <p>Run it inside any git repository. Node 18.17 or later.</p>
+          </div>
+        </div>
+
+        <figure class="demo">
+          <div class="frame">
+            <video class="only-light" muted loop playsinline preload="metadata" poster="https://cdn.jsdelivr.net/gh/thatbeautifuldream/seediff@main/.github/seediff-light.webp" aria-label="seediff showing a branch diff in split layout with a line note">
+              <source src="https://cdn.jsdelivr.net/gh/thatbeautifuldream/seediff@main/.github/seediff-light.mp4" type="video/mp4" />
+            </video>
+            <video class="only-dark" muted loop playsinline preload="metadata" poster="https://cdn.jsdelivr.net/gh/thatbeautifuldream/seediff@main/.github/seediff-dark.webp" aria-label="seediff showing a branch diff in split layout with a line note">
+              <source src="https://cdn.jsdelivr.net/gh/thatbeautifuldream/seediff@main/.github/seediff-dark.mp4" type="video/mp4" />
+            </video>
+          </div>
+          <figcaption>A branch diff in split layout, with a note on a changed line.</figcaption>
+        </figure>
+
+        <section aria-labelledby="features">
+          <h2 id="features">What you get</h2>
+          <ul class="features">
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-file-list" /></svg>
+              <h3>Review it like a pull request</h3>
+              <p>A file tree with a filter, split or unified layout, sticky file headers, and hidden lines that expand around each change. Syntax highlighting covers 190 languages in light and dark.</p>
+            </li>
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-chat" /></svg>
+              <h3>Notes your agent can act on</h3>
+              <p>Leave a note on any line. Copy notes puts them all on your clipboard as Markdown, with each file, line, and the code, ready to paste into a coding agent.</p>
+            </li>
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-history" /></svg>
+              <h3>See only what changed since your last run</h3>
+              <p>Run seediff again after your agent applies the notes, then switch to <em>Since last run</em> to review just its fixes instead of the whole branch.</p>
+            </li>
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-checkbox" /></svg>
+              <h3>Keep track of what you reviewed</h3>
+              <p>Mark files as viewed and they stay viewed until their changes do. Filter the tree by file extension or hide viewed files to see what is left.</p>
+            </li>
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-speed" /></svg>
+              <h3>Smooth with hundreds of files</h3>
+              <p>Only the visible lines are rendered. Lockfiles, generated files, and very large diffs start collapsed.</p>
+            </li>
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-remote" /></svg>
+              <h3>Works on a remote machine</h3>
+              <p><code>seediff -s</code> also serves the page at <code>localhost:4949</code> until you press Ctrl+C, for browsers that only open web addresses.</p>
+            </li>
+          </ul>
+        </section>
+
+        <hr class="rule" />
+
+        <section aria-labelledby="usage">
+          <h2 id="usage">Usage</h2>
+          <div class="usage">
+            <pre><code>seediff            <span class="c"># your branch vs where it was cut from main</span>
+seediff develop    <span class="c"># vs another branch or commit, like HEAD~3</span>
+seediff --local    <span class="c"># only uncommitted changes</span>
+seediff --staged   <span class="c"># only staged changes</span>
+seediff -w         <span class="c"># start with whitespace changes hidden</span>
+seediff -s         <span class="c"># also serve at http://localhost:4949</span></code></pre>
+          </div>
+          <div class="install">
+            <div class="command">
+              <code id="gh-cmd">gh extension install thatbeautifuldream/gh-seediff</code>
+              <button type="button" class="copy" data-copy="gh extension install thatbeautifuldream/gh-seediff" aria-describedby="gh-cmd">
+                <span class="glyphs" aria-hidden="true"><svg class="icon idle"><use href="#i-copy" /></svg><svg class="icon done"><use href="#i-check" /></svg></span>
+                <span class="copy-label">Copy</span>
+              </button>
+            </div>
+            <p>Use it from the GitHub CLI as <code style="font-size: 0.9em">gh seediff</code>. It always runs the latest version.</p>
+          </div>
+        </section>
+
+        <hr class="rule" />
+
+        <section aria-labelledby="keyboard">
+          <h2 id="keyboard">Keyboard</h2>
+          <dl class="keys">
+            <dt>Next or previous file</dt>
+            <dd><kbd>j</kbd><kbd>k</kbd></dd>
+            <dt>Mark the current file as viewed</dt>
+            <dd><kbd>v</kbd></dd>
+            <dt>Switch split and unified</dt>
+            <dd><kbd>s</kbd></dd>
+            <dt>Filter files</dt>
+            <dd><kbd>/</kbd></dd>
+            <dt>Toggle the file tree</dt>
+            <dd><kbd data-mod>⌘</kbd><kbd>B</kbd></dd>
+            <dt>Switch light and dark</dt>
+            <dd><kbd data-mod>⌘</kbd><kbd>D</kbd></dd>
+          </dl>
+        </section>
+
+        <hr class="rule" />
+
+        <section aria-labelledby="faq">
+          <h2 id="faq">Questions</h2>
+          <div class="faq">
+            <div>
+              <h3>Where does the page go?</h3>
+              <p>seediff writes one self-contained HTML file to your temp folder and opens it. Your code stays on your machine.</p>
+            </div>
+            <div>
+              <h3>What does it compare against?</h3>
+              <p>With no base, the merge base with <code>origin/HEAD</code>, <code>origin/main</code>, <code>origin/master</code>, <code>main</code>, or <code>master</code>, whichever it finds first.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <p>by <a href="https://milindmishra.com">milind</a> · <a href="https://github.com/thatbeautifuldream/seediff">source</a></p>
+        <p>MIT license</p>
+      </footer>
+    </div>
+
+    <script>
+      const root = document.documentElement;
+      document.getElementById('theme').addEventListener('click', () => {
+        const dark = root.classList.toggle('dark');
+        try {
+          localStorage.setItem('seediff-site:theme', dark ? 'dark' : 'light');
+        } catch {}
+        syncVideo();
+      });
+
+      if (!/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of document.querySelectorAll('[data-mod]')) k.textContent = 'Ctrl';
+
+      for (const button of document.querySelectorAll('[data-copy]')) {
+        const label = button.querySelector('.copy-label');
+        let timer;
+        button.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(button.dataset.copy);
+            button.toggleAttribute('data-copied', true);
+            label.textContent = 'Copied';
+          } catch {
+            label.textContent = 'Press ⌘C';
+          }
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            button.removeAttribute('data-copied');
+            label.textContent = 'Copy';
+          }, 1600);
+        });
+      }
+
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+      const videos = [...document.querySelectorAll('.frame video')];
+      let inView = false;
+      function syncVideo() {
+        for (const v of videos) {
+          const visible = getComputedStyle(v).display !== 'none';
+          if (visible && inView && !reduce.matches) void v.play().catch(() => {});
+          else v.pause();
+          v.controls = reduce.matches;
+        }
+      }
+      new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting;
+        syncVideo();
+      }).observe(document.querySelector('.frame'));
+      reduce.addEventListener('change', syncVideo);
+    </script>
+  </body>
+</html>
