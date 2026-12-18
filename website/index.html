@@ -174,7 +174,11 @@
         width: 20px;
         height: 20px;
         flex-shrink: 0;
-        fill: currentColor;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       .theme-dark, :root.dark .theme-light {
         display: none;
@@ -517,19 +521,35 @@
   </head>
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-      <!-- Lucide Copy and Check · https://lucide.dev/license -->
-      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" /></symbol>
-      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></symbol>
-      <symbol id="i-github" viewBox="0 0 24 24"><path d="M12.001 2c-5.525 0-10 4.475-10 10a9.994 9.994 0 0 0 6.838 9.488c.5.087.687-.213.687-.476 0-.237-.013-1.024-.013-1.862-2.512.463-3.162-.612-3.362-1.175-.113-.288-.6-1.175-1.025-1.413-.35-.187-.85-.65-.013-.662.788-.013 1.35.725 1.538 1.025.9 1.512 2.338 1.087 2.912.825.088-.65.35-1.087.638-1.337-2.225-.25-4.55-1.113-4.55-4.938 0-1.088.387-1.987 1.025-2.688-.1-.25-.45-1.275.1-2.65 0 0 .837-.262 2.75 1.026a9.28 9.28 0 0 1 2.5-.338c.85 0 1.7.112 2.5.337 1.912-1.3 2.75-1.024 2.75-1.024.55 1.375.2 2.4.1 2.65.637.7 1.025 1.587 1.025 2.687 0 3.838-2.337 4.688-4.562 4.938.362.312.675.912.675 1.85 0 1.337-.013 2.412-.013 2.75 0 .262.188.574.688.474A10.016 10.016 0 0 0 22 12c0-5.525-4.475-10-10-10Z" /></symbol>
-      <symbol id="i-npm" viewBox="0 0 24 24"><path d="M20 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h8V7h5v14h3a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1Z" /></symbol>
-      <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12Zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM11 1h2v3h-2V1Zm0 19h2v3h-2v-3ZM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93ZM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121Zm2.121-14.85 1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121ZM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121ZM23 11v2h-3v-2h3ZM4 11v2H1v-2h3Z" /></symbol>
-      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7Zm-6 5a8 8 0 0 0 15.062 3.762A9 9 0 0 1 8.238 4.938 7.999 7.999 0 0 0 4 12Z" /></symbol>
-      <symbol id="i-file-list" viewBox="0 0 24 24"><path d="M20 22H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1Zm-1-2V4H5v16h14ZM8 7h8v2H8V7Zm0 4h8v2H8v-2Zm0 4h8v2H8v-2Z" /></symbol>
-      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M6.455 19 2 22.5V4a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6.455ZM4 18.385 5.763 17H20V5H4v13.385ZM11 10h2v2h-2v-2Zm-4 0h2v2H7v-2Zm8 0h2v2h-2v-2Z" /></symbol>
-      <symbol id="i-history" viewBox="0 0 24 24"><path d="M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12h2a8 8 0 1 0 1.385-4.5H8v2H2v-6h2V6a9.985 9.985 0 0 1 8-4Zm1 5v4.585l3.243 3.243-1.415 1.415L11 12.413V7h2Z" /></symbol>
-      <symbol id="i-checkbox" viewBox="0 0 24 24"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm1 2v14h14V5H5Zm6.003 11L6.76 11.757l1.414-1.414 2.829 2.829 5.656-5.657 1.415 1.414L11.003 16Z" /></symbol>
-      <symbol id="i-speed" viewBox="0 0 24 24"><path d="M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2Zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm3.833 3.337a.596.596 0 0 1 .763.067.59.59 0 0 1 .063.76c-2.18 3.046-3.38 4.678-3.598 4.897a1.5 1.5 0 0 1-2.122-2.122c.374-.373 2.005-1.574 4.894-3.602ZM17.5 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm-11 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm2.318-3.596a1 1 0 1 1-1.414 1.414 1 1 0 0 1 1.414-1.414ZM12 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z" /></symbol>
-      <symbol id="i-remote" viewBox="0 0 24 24"><path d="M4 16h16V5H4v11Zm9 2v2h4v2H7v-2h4v-2H2.992A.998.998 0 0 1 2 16.993V4.007C2 3.451 2.455 3 2.992 3h18.016c.548 0 .992.449.992 1.007v12.986c0 .556-.455 1.007-.992 1.007H13Z" /></symbol>
+      <!-- Lucide v0.468.0
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+      -->
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />  <path d="M9 18c-4.51 2-5-2-7-2" /></symbol>
+      <symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />  <path d="M12 22V12" />  <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7" />  <path d="m7.5 4.27 9 5.15" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" />  <path d="M12 2v2" />  <path d="M12 20v2" />  <path d="m4.93 4.93 1.41 1.41" />  <path d="m17.66 17.66 1.41 1.41" />  <path d="M2 12h2" />  <path d="M20 12h2" />  <path d="m6.34 17.66-1.41 1.41" />  <path d="m19.07 4.93-1.41 1.41" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+      <symbol id="i-file-diff" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />  <path d="M9 10h6" />  <path d="M12 13V7" />  <path d="M9 17h6" /></symbol>
+      <symbol id="i-message-square-text" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />  <path d="M13 8H7" />  <path d="M17 12H7" /></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />  <path d="M3 3v5h5" />  <path d="M12 7v5l4 2" /></symbol>
+      <symbol id="i-square-check" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" />  <path d="m9 12 2 2 4-4" /></symbol>
+      <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" />  <path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol>
+      <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" />  <line x1="8" x2="16" y1="21" y2="21" />  <line x1="12" x2="12" y1="17" y2="21" /></symbol>
     </svg>
 
     <div class="page">
@@ -537,7 +557,7 @@
         <a class="wordmark" href="./">seediff</a>
         <nav aria-label="Links">
           <a class="icon-button" href="https://github.com/thatbeautifuldream/seediff" aria-label="seediff on GitHub" title="GitHub"><svg class="icon"><use href="#i-github" /></svg></a>
-          <a class="icon-button" href="https://www.npmjs.com/package/seediff" aria-label="seediff on npm" title="npm"><svg class="icon"><use href="#i-npm" /></svg></a>
+          <a class="icon-button" href="https://www.npmjs.com/package/seediff" aria-label="seediff on npm" title="npm"><svg class="icon"><use href="#i-package" /></svg></a>
           <button type="button" class="icon-button" id="theme" aria-label="Switch theme" title="Switch theme">
             <svg class="icon theme-light"><use href="#i-moon" /></svg>
             <svg class="icon theme-dark"><use href="#i-sun" /></svg>
@@ -576,12 +596,12 @@
           <h2 id="features">What you get</h2>
           <ul class="features">
             <li>
-              <svg class="icon" aria-hidden="true"><use href="#i-file-list" /></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-file-diff" /></svg>
               <h3>Review it like a pull request</h3>
               <p>A file tree with a filter, split or unified layout, sticky file headers, and hidden lines that expand around each change. Syntax highlighting covers 190 languages in light and dark.</p>
             </li>
             <li>
-              <svg class="icon" aria-hidden="true"><use href="#i-chat" /></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-message-square-text" /></svg>
               <h3>Notes your agent can act on</h3>
               <p>Leave a note on any line. Copy notes puts them all on your clipboard as Markdown, with each file, line, and the code, ready to paste into a coding agent.</p>
             </li>
@@ -591,17 +611,17 @@
               <p>Run seediff again after your agent applies the notes, then switch to <em>Since last run</em> to review just its fixes instead of the whole branch.</p>
             </li>
             <li>
-              <svg class="icon" aria-hidden="true"><use href="#i-checkbox" /></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-square-check" /></svg>
               <h3>Keep track of what you reviewed</h3>
               <p>Mark files as viewed and they stay viewed until their changes do. Filter the tree by file extension or hide viewed files to see what is left.</p>
             </li>
             <li>
-              <svg class="icon" aria-hidden="true"><use href="#i-speed" /></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-gauge" /></svg>
               <h3>Smooth with hundreds of files</h3>
               <p>Only the visible lines are rendered. Lockfiles, generated files, and very large diffs start collapsed.</p>
             </li>
             <li>
-              <svg class="icon" aria-hidden="true"><use href="#i-remote" /></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg>
               <h3>Works on a remote machine</h3>
               <p><code>seediff -s</code> also serves the page at <code>localhost:4949</code> until you press Ctrl+C, for browsers that only open web addresses.</p>
             </li>
