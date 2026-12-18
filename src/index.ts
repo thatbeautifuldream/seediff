@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import http from 'node:http';
 import { execFile, execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 
@@ -19,6 +20,8 @@ Options:
   --staged       Only staged changes
   -w             Start with whitespace changes hidden
   --no-open      Write the page but don't open it
+  -s, --serve    Also serve the page at http://localhost:4949 until Ctrl+C,
+                 for browsers that can't open files, like on a remote machine
   -v, --version  Print the version
   -h, --help     Print this help`;
 
@@ -31,6 +34,7 @@ try {
       staged: { type: 'boolean' },
       w: { type: 'boolean', short: 'w' },
       'no-open': { type: 'boolean' },
+      serve: { type: 'boolean', short: 's' },
       version: { type: 'boolean', short: 'v' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -206,5 +210,24 @@ const html = fs
 
 const out = path.join(os.tmpdir(), 'seediff.html');
 fs.writeFileSync(out, html);
+const open = (target: string) => {
+  if (!args['no-open']) execFile(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [target]);
+};
 console.log(out);
-if (!args['no-open']) execFile(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [out]);
+if (args.serve) {
+  const url = 'http://localhost:4949/';
+  http
+    .createServer((_, res) => {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(fs.readFileSync(out));
+    })
+    .on('error', (e: NodeJS.ErrnoException) => {
+      if (e.code !== 'EADDRINUSE') throw e;
+      console.log(`${url} (already served by another seediff --serve)`);
+      open(url);
+    })
+    .listen(4949, '127.0.0.1', () => {
+      console.log(`${url} (Ctrl+C to stop)`);
+      open(url);
+    });
+} else open(out);

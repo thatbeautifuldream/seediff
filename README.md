@@ -36,6 +36,7 @@ seediff --local    # only uncommitted changes, untracked files included
 seediff --staged   # only staged changes
 seediff -w         # start with whitespace changes hidden
 seediff --no-open  # write the page without opening it
+seediff -s         # also serve the page at http://localhost:4949 until Ctrl+C, for remote machines
 ```
 
 With no base, seediff compares against the merge base with `origin/HEAD`, `origin/main`, `origin/master`, `main`, or `master`, whichever it finds first.
