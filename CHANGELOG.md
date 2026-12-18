@@ -2,6 +2,12 @@
 
 All notable changes to seediff. Run the latest with `npx seediff@latest`.
 
+## [0.0.8](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.8) · 2026-12-18
+
+### Changed
+
+- The diff viewer footer now links to the [seediff website](https://seediff.milind.app) in place of the source repository.
+
 ## [0.0.7](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.7) · 2026-12-18
 
 ### Added
