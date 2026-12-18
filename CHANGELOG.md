@@ -2,6 +2,12 @@
 
 All notable changes to seediff. Run the latest with `npx seediff@latest`.
 
+## [0.0.7](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.7) · 2026-12-18
+
+### Added
+
+- `seediff -s` (`--serve`) also serves the page at `http://localhost:4949` until you press Ctrl+C, for browsers that only open web addresses, like on a remote machine. Running seediff again updates the page; reload to see it.
+
 ## [0.0.6](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.6) · 2026-12-17
 
 ### Added
