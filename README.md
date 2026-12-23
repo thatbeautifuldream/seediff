@@ -1,6 +1,12 @@
+<div align="center">
+
+<img src="website/favicon.svg" width="96" height="96" alt="">
+
 # seediff
 
 See your branch as a GitHub-style diff before you push.
+
+</div>
 
 <a href="website/media/seediff-light.mp4">
   <picture>
