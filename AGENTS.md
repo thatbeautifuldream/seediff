@@ -12,6 +12,7 @@ seediff is a Node CLI, published to npm, that renders the changes on the current
 - `website/public`: the website at seediff.milind.app. Cloudflare Pages runs `npm run build:website` and publishes this folder on every push to `main` that changes `website`, `CHANGELOG.md`, `src`, `package.json`, or `package-lock.json`. Reference its files with relative paths, and from `README.md` with full URLs, because the npm page keeps old READMEs.
 - `website/scripts/changelog.mjs`: renders `CHANGELOG.md` into `website/public/changelog.html` (gitignored) for `/changelog`, reusing everything outside `<main>` in `website/public/index.html`. Homepage-only scripts belong inside `<main>`.
 - `website/scripts/demo.mjs`: runs the built CLI twice on a fresh clone of this repo at a fixed change and saves the page as `website/public/demo.html` (gitignored) for `/demo`.
+- `website/scripts/media.mjs`: records `website/public/demo.html` into the README image and videos in `website/public/media`. Run it by hand after a visible UI change: `npm run build:website && node website/scripts/media.mjs` (needs `ffmpeg` and `cwebp`).
 - `src/fonts`: Allo and Paper Mono, inlined into the CLI's page. The website build copies them to `website/public/fonts` (gitignored).
 
 ## Commands
