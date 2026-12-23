@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="website/favicon.svg" width="96" height="96" alt="">
+<img src="website/favicon.svg" width="96" height="96" alt="seediff logo">
 
 # seediff
 
