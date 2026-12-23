@@ -9,7 +9,8 @@ seediff is a Node CLI, published to npm, that renders the changes on the current
 - `src/viewer.ts`: the page script. Renders the patch with `@pierre/diffs` `CodeView` (virtualized), plus the file tree, Viewed state, and keyboard shortcuts. Bundled separately as an IIFE.
 - `src/themes.ts`: replaces the Highlights theme catalog so only `pierre-light` and `pierre-dark` are bundled.
 - `src/styles.css`: Tailwind CSS v4 styles and design tokens, shared with ls-skills.
-- `website`: the website at seediff.milind.app. Cloudflare Pages publishes this folder as is on every push to `main` that changes it. Reference its files with relative paths.
+- `website`: the website at seediff.milind.app. Cloudflare Pages runs `npm run build:website` and publishes this folder on every push to `main` that changes it, `CHANGELOG.md`, or `scripts`. Reference its files with relative paths.
+- `scripts/changelog.mjs`: renders `CHANGELOG.md` into `website/changelog.html` (gitignored) for `/changelog`, reusing everything outside `<main>` in `website/index.html`. Homepage-only scripts belong inside `<main>`.
 - `website/fonts`: Allo and Paper Mono, used by the website and inlined into the CLI's page.
 
 ## Commands
@@ -17,6 +18,7 @@ seediff is a Node CLI, published to npm, that renders the changes on the current
 ```sh
 npm run build   # Tailwind, type check, and bundles into dist/
 npm run dev     # build, then run the CLI
+npm run build:website  # writes website/changelog.html
 ```
 
 ## Page size

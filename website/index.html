@@ -408,7 +408,7 @@
         color: var(--muted-foreground);
         text-wrap: pretty;
       }
-      .features code, .lede code, .faq code {
+      .features code, .lede code, .faq code, .release code {
         font-size: 0.9em;
         padding: 1px 5px;
         border-radius: 6px;
@@ -492,6 +492,43 @@
       .faq h3 {
         font: inherit;
         font-weight: 560;
+      }
+
+      .release header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 12px;
+      }
+      .release h2 {
+        font-size: 20px;
+        line-height: 28px;
+        scroll-margin-top: 24px;
+      }
+      .release h2 a:not(:hover) {
+        text-decoration: none;
+      }
+      .release header p {
+        color: var(--faint);
+      }
+      .release h3 {
+        font: inherit;
+        font-weight: 560;
+      }
+      .release ul {
+        padding-left: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        color: var(--muted-foreground);
+      }
+      .release li {
+        overflow-wrap: break-word;
+        text-wrap: pretty;
+      }
+      .release li::marker {
+        color: var(--faint);
       }
 
       footer {
@@ -758,10 +795,36 @@ seediff -s         <span class="c"># also serve at http://localhost:4949</span><
             </div>
           </div>
         </section>
+
+        <script>
+          const trinket = document.querySelector('.trinket');
+          trinket.addEventListener('pointerenter', () => {
+            trinket.removeAttribute('data-playing');
+            void trinket.offsetWidth;
+            trinket.setAttribute('data-playing', '');
+          });
+
+          const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+          const videos = [...document.querySelectorAll('.frame video')];
+          let inView = false;
+          function syncVideo() {
+            for (const v of videos) {
+              const visible = getComputedStyle(v).display !== 'none';
+              if (visible && inView && !reduce.matches) void v.play().catch(() => {});
+              else v.pause();
+              v.controls = reduce.matches;
+            }
+          }
+          new IntersectionObserver(([entry]) => {
+            inView = entry.isIntersecting;
+            syncVideo();
+          }).observe(document.querySelector('.frame'));
+          reduce.addEventListener('change', syncVideo);
+        </script>
       </main>
 
       <footer>
-        <p>by <a href="https://milindmishra.com">milind</a> · <a href="https://github.com/thatbeautifuldream/seediff">source</a></p>
+        <p>by <a href="https://milindmishra.com">milind</a> · <a href="https://github.com/thatbeautifuldream/seediff">source</a> · <a href="changelog">changelog</a></p>
         <p>MIT license</p>
       </footer>
     </div>
@@ -773,7 +836,7 @@ seediff -s         <span class="c"># also serve at http://localhost:4949</span><
         try {
           localStorage.setItem('seediff-site:theme', dark ? 'dark' : 'light');
         } catch {}
-        syncVideo();
+        window.syncVideo?.();
       });
 
       if (!/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of document.querySelectorAll('[data-mod]')) k.textContent = 'Ctrl';
@@ -798,30 +861,6 @@ seediff -s         <span class="c"># also serve at http://localhost:4949</span><
           }, 1600);
         });
       }
-
-      const trinket = document.querySelector('.trinket');
-      trinket.addEventListener('pointerenter', () => {
-        trinket.removeAttribute('data-playing');
-        void trinket.offsetWidth;
-        trinket.setAttribute('data-playing', '');
-      });
-
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-      const videos = [...document.querySelectorAll('.frame video')];
-      let inView = false;
-      function syncVideo() {
-        for (const v of videos) {
-          const visible = getComputedStyle(v).display !== 'none';
-          if (visible && inView && !reduce.matches) void v.play().catch(() => {});
-          else v.pause();
-          v.controls = reduce.matches;
-        }
-      }
-      new IntersectionObserver(([entry]) => {
-        inView = entry.isIntersecting;
-        syncVideo();
-      }).observe(document.querySelector('.frame'));
-      reduce.addEventListener('change', syncVideo);
     </script>
   </body>
 </html>
