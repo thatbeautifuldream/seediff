@@ -9,7 +9,7 @@ seediff is a Node CLI, published to npm, that renders the changes on the current
 - `src/viewer.ts`: the page script. Renders the patch with `@pierre/diffs` `CodeView` (virtualized), plus the file tree, Viewed state, and keyboard shortcuts. Bundled separately as an IIFE.
 - `src/themes.ts`: replaces the Highlights theme catalog so only `pierre-light` and `pierre-dark` are bundled.
 - `src/styles.css`: Tailwind CSS v4 styles and design tokens, shared with ls-skills.
-- `website/public`: the website at seediff.milind.app. Cloudflare Pages runs `npm run build:website` and publishes this folder on every push to `main` that changes `website`, `CHANGELOG.md`, `src`, or `package-lock.json`. Reference its files with relative paths, and from `README.md` with full URLs, because the npm page keeps old READMEs.
+- `website/public`: the website at seediff.milind.app. Cloudflare Pages runs `npm run build:website` and publishes this folder on every push to `main` that changes `website`, `CHANGELOG.md`, `src`, `package.json`, or `package-lock.json`. Reference its files with relative paths, and from `README.md` with full URLs, because the npm page keeps old READMEs.
 - `website/scripts/changelog.mjs`: renders `CHANGELOG.md` into `website/public/changelog.html` (gitignored) for `/changelog`, reusing everything outside `<main>` in `website/public/index.html`. Homepage-only scripts belong inside `<main>`.
 - `website/scripts/demo.mjs`: runs the built CLI twice on a fresh clone of this repo at a fixed change and saves the page as `website/public/demo.html` (gitignored) for `/demo`.
 - `src/fonts`: Allo and Paper Mono, inlined into the CLI's page. The website build copies them to `website/public/fonts` (gitignored).
@@ -19,6 +19,7 @@ seediff is a Node CLI, published to npm, that renders the changes on the current
 ```sh
 npm run build   # Tailwind, type check, and bundles into dist/
 npm run dev     # build, then run the CLI
+npm test        # build, then test the CLI and the viewer in Chromium (once: npx playwright install chromium)
 npm run build:website  # builds the CLI, then writes the changelog, demo, and fonts into website/public
 ```
 
