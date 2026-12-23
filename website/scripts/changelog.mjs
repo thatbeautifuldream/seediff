@@ -3,7 +3,7 @@ import { Marked } from 'marked';
 
 const at = (p) => new URL(`../../${p}`, import.meta.url);
 const md = new Marked();
-let page = fs.readFileSync(at('website/index.html'), 'utf8');
+let page = fs.readFileSync(at('website/public/index.html'), 'utf8');
 const [trinket] = page.match(/<span class="trinket"[\s\S]*?<\/span>/);
 const [intro, ...releases] = fs.readFileSync(at('CHANGELOG.md'), 'utf8').split(/^(?=## )/m);
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
@@ -32,8 +32,8 @@ for (const [pattern, value] of [
   [/(<meta property="og:description" content=")[^"]*/, '$1What changed in each release of seediff.'],
   [/<main[\s\S]*<\/main>/, () => main],
 ]) {
-  if (!pattern.test(page)) throw new Error(`Not found in website/index.html: ${pattern}`);
+  if (!pattern.test(page)) throw new Error(`Not found in website/public/index.html: ${pattern}`);
   page = page.replace(pattern, value);
 }
-fs.writeFileSync(at('website/changelog.html'), page);
-console.log(`website/changelog.html: ${releases.length} releases`);
+fs.writeFileSync(at('website/public/changelog.html'), page);
+console.log(`website/public/changelog.html: ${releases.length} releases`);
