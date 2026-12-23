@@ -2,6 +2,13 @@
 
 All notable changes to seediff. Run the latest with `npx seediff@latest`.
 
+## [0.0.10](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.10) · 2026-12-24
+
+### Fixed
+
+- Header controls no longer overlap on small screens. On phones, the All changes and Since last run switch now has its own row.
+- The image and demo videos in the README load on npm again.
+
 ## [0.0.9](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.9) · 2026-12-23
 
 ### Added
