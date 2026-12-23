@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import { Marked } from 'marked';
 
-const at = (p) => new URL(`../${p}`, import.meta.url);
+const at = (p) => new URL(`../../${p}`, import.meta.url);
 const md = new Marked();
+let page = fs.readFileSync(at('website/index.html'), 'utf8');
+const [trinket] = page.match(/<span class="trinket"[\s\S]*?<\/span>/);
 const [intro, ...releases] = fs.readFileSync(at('CHANGELOG.md'), 'utf8').split(/^(?=## )/m);
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
 
@@ -19,11 +21,10 @@ const release = (source) => {
 };
 
 const main = `<main class="stack">
-        <div class="hero">${md.parse(intro).replace('<p>', '<p class="lede">')}</div>
+        <div class="hero">${trinket}${md.parse(intro).replace('<p>', '<p class="lede">')}</div>
         ${releases.map(release).join('\n        <hr class="rule" />\n        ')}
       </main>`;
 
-let page = fs.readFileSync(at('website/index.html'), 'utf8');
 for (const [pattern, value] of [
   [/<title>.*?<\/title>/, '<title>Changelog · seediff</title>'],
   [/(<meta name="description" content=")[^"]*/, '$1What changed in each release of seediff.'],

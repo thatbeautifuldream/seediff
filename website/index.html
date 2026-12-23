@@ -797,13 +797,6 @@ seediff -s         <span class="c"># also serve at http://localhost:4949</span><
         </section>
 
         <script>
-          const trinket = document.querySelector('.trinket');
-          trinket.addEventListener('pointerenter', () => {
-            trinket.removeAttribute('data-playing');
-            void trinket.offsetWidth;
-            trinket.setAttribute('data-playing', '');
-          });
-
           const reduce = matchMedia('(prefers-reduced-motion: reduce)');
           const videos = [...document.querySelectorAll('.frame video')];
           let inView = false;
@@ -861,6 +854,13 @@ seediff -s         <span class="c"># also serve at http://localhost:4949</span><
           }, 1600);
         });
       }
+
+      const trinket = document.querySelector('.trinket');
+      trinket.addEventListener('pointerenter', () => {
+        trinket.removeAttribute('data-playing');
+        void trinket.offsetWidth;
+        trinket.setAttribute('data-playing', '');
+      });
     </script>
   </body>
 </html>
