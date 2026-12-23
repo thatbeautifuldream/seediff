@@ -2,14 +2,14 @@
 
 See your branch as a GitHub-style diff before you push.
 
-<a href=".github/seediff-light.mp4">
+<a href="public/media/seediff-light.mp4">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/seediff-dark.webp">
-    <img alt="seediff showing a branch diff in split layout with a line note" src=".github/seediff-light.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="public/media/seediff-dark.webp">
+    <img alt="seediff showing a branch diff in split layout with a line note" src="public/media/seediff-light.webp">
   </picture>
 </a>
 
-Watch the demo in [light](.github/seediff-light.mp4) or [dark](.github/seediff-dark.mp4).
+Watch the demo in [light](public/media/seediff-light.mp4) or [dark](public/media/seediff-dark.mp4).
 
 ```sh
 npx seediff
