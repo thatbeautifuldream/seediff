@@ -2,6 +2,13 @@
 
 All notable changes to seediff. Run the latest with `npx seediff@latest`.
 
+## [0.0.9](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.9) · 2026-12-23
+
+### Added
+
+- Limit a review to files, directories, or Git pathspecs. Try `gh seediff src/index.ts` for one file or `seediff main -- src/ README.md` for multiple paths. Paths also work with `--local` and `--staged`.
+- Since last run keeps separate history for each path selection and working directory.
+
 ## [0.0.8](https://github.com/thatbeautifuldream/seediff/releases/tag/v0.0.8) · 2026-12-18
 
 ### Changed
