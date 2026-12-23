@@ -633,6 +633,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
           <h2 id="usage">Usage</h2>
           <div class="usage">
             <pre><code>seediff            <span class="c"># your branch vs where it was cut from main</span>
+seediff src/app.ts <span class="c"># just one file</span>
+seediff main -- src/ <span class="c"># one directory vs main</span>
 seediff develop    <span class="c"># vs another branch or commit, like HEAD~3</span>
 seediff --local    <span class="c"># only uncommitted changes</span>
 seediff --staged   <span class="c"># only staged changes</span>

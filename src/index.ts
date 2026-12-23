@@ -8,12 +8,21 @@ import { execFile, execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const usage = `Usage: seediff [base] [options]
+const usage = `Usage: seediff [options] [base] [--] [path...]
 
 See your changes as a GitHub-style diff page before you push.
 
 With no base, compares the working tree (untracked files included) to where
 the branch was cut from origin/HEAD, origin/main, origin/master, main or master.
+
+Limit the diff to files or directories relative to the current directory.
+A branch or commit takes precedence over a matching path. Use -- to force paths.
+
+Examples:
+  seediff src/index.ts
+  seediff main -- src/ README.md
+  seediff --local -- main
+  seediff --staged src/
 
 Options:
   --local        Only uncommitted changes (working tree vs HEAD)
@@ -25,9 +34,12 @@ Options:
   -v, --version  Print the version
   -h, --help     Print this help`;
 
+const argv = process.argv.slice(2);
+const separator = argv.indexOf('--');
 let parsed;
 try {
   parsed = parseArgs({
+    args: separator < 0 ? argv : argv.slice(0, separator),
     allowPositionals: true,
     options: {
       local: { type: 'boolean' },
@@ -54,7 +66,7 @@ if (args.version) {
 }
 
 const git = (...a: string[]) =>
-  execFileSync('git', ['-c', 'core.quotePath=off', ...a], { encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] });
+  execFileSync('git', ['-c', 'core.quotePath=off', ...a], { encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'] });
 const tryGit = (...a: string[]) => {
   try {
     return git(...a).trim();
@@ -62,18 +74,42 @@ const tryGit = (...a: string[]) => {
     return '';
   }
 };
-const diff = (...a: string[]) => git('diff', '--no-color', '--no-ext-diff', '-M', '--src-prefix=a/', '--dst-prefix=b/', ...a);
-
 if (tryGit('rev-parse', '--is-inside-work-tree') !== 'true') {
   console.error('seediff: not inside a git repository');
   process.exit(1);
 }
 const root = git('rev-parse', '--show-toplevel').trim();
+const cwd = process.cwd();
 process.chdir(root);
+
+const working = args.local || args.staged;
+let explicitBase: string | undefined;
+if (separator >= 0) {
+  if (positionals.length > (working ? 0 : 1)) {
+    console.error('seediff: put paths after --');
+    process.exit(1);
+  }
+  explicitBase = positionals[0];
+} else if (!working && positionals.length && tryGit('rev-parse', '--verify', '--quiet', '--end-of-options', `${positionals[0]}^{commit}`)) {
+  explicitBase = positionals.shift();
+}
+const paths = separator < 0 ? positionals : argv.slice(separator + 1);
+// Let Git resolve pathspecs from the caller's directory, keeping output repo-relative.
+const scope = paths.length ? ['-C', cwd] : [];
+function scopedGit(...a: string[]) {
+  try {
+    return git(...scope, ...a, '--', ...paths);
+  } catch (error) {
+    const { stderr, message } = error as Error & { stderr?: string };
+    console.error(`seediff: ${stderr?.trim() || message}`);
+    process.exit(1);
+  }
+}
+const diff = (...a: string[]) => scopedGit('diff', '--no-relative', '--no-color', '--no-ext-diff', '-M', '--src-prefix=a/', '--dst-prefix=b/', ...a);
 
 // ponytail: untracked files over 1 MB show as binary; raise the cap if people diff large text files.
 function untracked() {
-  return tryGit('ls-files', '--others', '--exclude-standard', '-z')
+  return scopedGit('ls-files', '--full-name', '--others', '--exclude-standard', '-z')
     .split('\0')
     .filter(Boolean)
     .map((f) => {
@@ -102,7 +138,7 @@ function contents(oldRev: string, index: boolean, newRev?: string) {
       return text.length > 1 << 20 || text.includes('\0') ? undefined : text;
     } catch {}
   };
-  const out = git('diff', '--name-status', '-z', '-M', ...(index ? ['--cached'] : []), oldRev, ...(newRev ? [newRev] : [])).split('\0');
+  const out = scopedGit('diff', '--no-relative', '--name-status', '-z', '-M', ...(index ? ['--cached'] : []), oldRev, ...(newRev ? [newRev] : [])).split('\0');
   for (let i = 0; i < out.length - 1; ) {
     const status = out[i++];
     const from = out[i++];
@@ -136,7 +172,7 @@ if (args.staged) {
   title = 'Uncommitted changes';
   detail = `on ${branch}`;
 } else {
-  const base = positionals[0] ?? ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master'].find((r) => tryGit('rev-parse', '--verify', '--quiet', r));
+  const base = explicitBase ?? ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master'].find((r) => tryGit('rev-parse', '--verify', '--quiet', r));
   const mergeBase = base && tryGit('merge-base', base, 'HEAD');
   if (!mergeBase) {
     console.error(`seediff: couldn't find a base branch${base ? ` for ${base}` : ''}. Pass one, like \`seediff main\`.`);
@@ -146,14 +182,16 @@ if (args.staged) {
   patch = diff(mergeBase) + extra;
   patchW = diff('-w', mergeBase) + extra;
   files = contents(mergeBase, false);
-  commits = tryGit('log', '--format=%h%x00%s%x00%an%x00%ar', `${mergeBase}..HEAD`)
+  commits = scopedGit('log', '--format=%h%x00%s%x00%an%x00%ar', `${mergeBase}..HEAD`)
     .split('\n')
     .filter(Boolean)
     .map((l) => l.split('\0'));
-  if (tryGit('status', '--porcelain')) commits.unshift(['', 'Uncommitted changes', '', '']);
+  if (scopedGit('status', '--porcelain')) commits.unshift(['', 'Uncommitted changes', '', '']);
   title = branch;
   detail = `compared to ${base!.replace(/^origin\/HEAD$/, tryGit('rev-parse', '--abbrev-ref', 'origin/HEAD') || base)} at ${mergeBase.slice(0, 7)}`;
 }
+
+if (paths.length) detail += ` · ${paths.join(', ')}`;
 
 if (!patch.trim()) {
   console.log('seediff: no changes');
@@ -169,7 +207,7 @@ function snapshot() {
   } catch {}
   try {
     const env = { ...process.env, GIT_INDEX_FILE: index };
-    execFileSync('git', ['add', '-A'], { env, stdio: 'ignore' });
+    execFileSync('git', [...scope, 'add', '-A', '--', ...paths], { env, stdio: 'ignore' });
     return execFileSync('git', ['write-tree'], { env, encoding: 'utf8' }).trim();
   } catch {
     return '';
@@ -186,9 +224,14 @@ if (tree) {
   try {
     runs = JSON.parse(fs.readFileSync(runsFile, 'utf8'));
   } catch {}
-  const key = `${branch}${args.staged ? ' --staged' : ''}`;
+  const key = `${branch}${args.staged ? ' --staged' : ''}${paths.length ? ' ' + JSON.stringify([cwd, ...paths]) : ''}`;
   const last = runs[key];
-  if (last?.current[0] !== tree) runs[key] = { current: [tree, Date.now()], previous: last?.current };
+  // A different index tree can reflect staged edits outside this selection.
+  const current = last?.current[0];
+  if (current !== tree) {
+    const sameSelection = paths.length && current && tryGit('cat-file', '-t', current) === 'tree' && !diff(current, tree);
+    if (!sameSelection) runs[key] = { current: [tree, Date.now()], previous: last?.current };
+  }
   fs.writeFileSync(runsFile, JSON.stringify(runs));
   const previous = runs[key].previous;
   if (previous && tryGit('cat-file', '-t', previous[0]) === 'tree') {

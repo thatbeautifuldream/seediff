@@ -41,6 +41,22 @@ seediff -s         # also serve the page at http://localhost:4949 until Ctrl+C, 
 
 With no base, seediff compares against the merge base with `origin/HEAD`, `origin/main`, `origin/master`, `main`, or `master`, whichever it finds first.
 
+### Review specific files
+
+Pass one or more files, directories, or quoted Git pathspecs relative to your current directory. The same arguments work with `gh seediff`.
+
+```sh
+gh seediff src/index.ts
+seediff src/ README.md
+seediff --local 'src/*.ts'
+seediff --staged src/viewer.ts
+seediff main -- src/ README.md
+```
+
+If the first argument names a branch or commit, seediff uses it as the base. Use `seediff -- main` for a file named `main`, or `seediff -- -example.txt` for a name starting with a dash. With `--local` or `--staged`, all positional arguments are paths.
+
+Since last run keeps separate history for each path selection and working directory. Repeat the same command to see follow-up changes.
+
 ### GitHub CLI
 
 seediff is also a [GitHub CLI](https://cli.github.com/) extension, [gh-seediff](https://github.com/thatbeautifuldream/gh-seediff):
