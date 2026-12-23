@@ -14,7 +14,7 @@
     <link rel="preload" href="fonts/allo-variable-friendly.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       try {
-        const saved = localStorage.getItem('seediff-site:theme');
+        const saved = localStorage.getItem('seediff:theme');
         if ((saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark') document.documentElement.classList.add('dark');
       } catch {}
     </script>
@@ -332,15 +332,15 @@
       }
 
       .demo {
-        width: min(100vw - 32px, 960px);
-        margin-inline: calc((100% - min(100vw - 32px, 960px)) / 2);
+        width: min(100vw - 32px, 1200px);
+        margin-inline: calc((100% - min(100vw - 32px, 1200px)) / 2);
         display: flex;
         flex-direction: column;
         gap: 12px;
       }
       .frame {
         position: relative;
-        aspect-ratio: 16 / 9;
+        height: min(720px, 70svh);
         border-radius: 12px;
         overflow: hidden;
         background: var(--muted);
@@ -349,22 +349,15 @@
       :root.dark .frame {
         box-shadow: 0 0 0 1px var(--border);
       }
-      .frame video {
-        position: absolute;
-        inset: 0;
+      .frame iframe {
+        display: block;
         width: 100%;
         height: 100%;
-        object-fit: contain;
+        border: 0;
       }
       .demo figcaption {
         color: var(--faint);
         text-align: center;
-      }
-      .only-dark, :root.dark .only-light {
-        display: none;
-      }
-      :root.dark .only-dark {
-        display: block;
       }
 
       section {
@@ -683,20 +676,15 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
                 <span class="glyphs" aria-hidden="true"><svg class="icon idle"><use href="#i-copy" /></svg><svg class="icon done"><use href="#i-check" /></svg></span>
               </button>
             </div>
-            <p>Run it inside any git repository. Node 18.17 or later. Or <a href="demo">try the live demo</a> first.</p>
+            <p>Run it inside any git repository. Node 18.17 or later.</p>
           </div>
         </div>
 
         <figure class="demo">
           <div class="frame">
-            <video class="only-light" muted loop playsinline preload="metadata" poster="media/seediff-light.webp" aria-label="seediff showing a branch diff in split layout with a line note">
-              <source src="media/seediff-light.mp4" type="video/mp4" />
-            </video>
-            <video class="only-dark" muted loop playsinline preload="metadata" poster="media/seediff-dark.webp" aria-label="seediff showing a branch diff in split layout with a line note">
-              <source src="media/seediff-dark.mp4" type="video/mp4" />
-            </video>
+            <iframe src="demo" title="Live seediff demo" loading="lazy"></iframe>
           </div>
-          <figcaption>A branch diff in split layout, with a note on a changed line.</figcaption>
+          <figcaption>A real seediff page. Leave a note or mark a file as viewed, or <a href="demo">open it full screen</a>.</figcaption>
         </figure>
 
         <section aria-labelledby="features">
@@ -795,25 +783,6 @@ seediff -s         <span class="c"># also serve at http://localhost:4949</span><
             </div>
           </div>
         </section>
-
-        <script>
-          const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-          const videos = [...document.querySelectorAll('.frame video')];
-          let inView = false;
-          function syncVideo() {
-            for (const v of videos) {
-              const visible = getComputedStyle(v).display !== 'none';
-              if (visible && inView && !reduce.matches) void v.play().catch(() => {});
-              else v.pause();
-              v.controls = reduce.matches;
-            }
-          }
-          new IntersectionObserver(([entry]) => {
-            inView = entry.isIntersecting;
-            syncVideo();
-          }).observe(document.querySelector('.frame'));
-          reduce.addEventListener('change', syncVideo);
-        </script>
       </main>
 
       <footer>
@@ -827,9 +796,13 @@ seediff -s         <span class="c"># also serve at http://localhost:4949</span><
       document.getElementById('theme').addEventListener('click', () => {
         const dark = root.classList.toggle('dark');
         try {
-          localStorage.setItem('seediff-site:theme', dark ? 'dark' : 'light');
+          localStorage.setItem('seediff:theme', dark ? 'dark' : 'light');
         } catch {}
-        window.syncVideo?.();
+        const demo = document.querySelector('.frame iframe')?.contentDocument;
+        if (demo?.documentElement.classList.contains('dark') !== dark) demo?.getElementById('theme')?.click();
+      });
+      addEventListener('storage', (e) => {
+        if (e.key === 'seediff:theme' && e.newValue) root.classList.toggle('dark', e.newValue === 'dark');
       });
 
       if (!/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of document.querySelectorAll('[data-mod]')) k.textContent = 'Ctrl';
