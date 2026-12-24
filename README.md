@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://seediff.milind.app/favicon.svg" width="96" height="96" alt="seediff logo">
+<img src="https://seediff.milind.app/favicon.svg" width="96" alt="seediff logo">
 
 # seediff
 
